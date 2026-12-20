@@ -49,6 +49,12 @@ export interface ProcessRegistration {
 export interface ProcessRegistry {
   registerStart(registration: ProcessRegistration): void;
   registerExit(identityId: string, endedAt: number): void;
+  /** The process recorded as running for an execution by a previous backend, if any. */
+  runningProcessOf?(
+    executionId: string,
+  ): { identity: ManagedProcessIdentity; attempt: number } | null;
+  /** This backend follows a recorded process again: it is managed, not an orphan. */
+  registerAdopted?(identityId: string): void;
 }
 
 /** What the execution service needs from the environment module (see `EnvironmentsService`). */
@@ -77,6 +83,11 @@ export interface ExecutionServiceDeps {
   scheduler: ExecutionScheduler;
   /** Optional durable registry of started processes (see `ProcessesService`). */
   processRegistry?: ProcessRegistry;
+  /**
+   * On `close()`, leave running processes alive (when the driver can hand them over) so the next
+   * backend adopts them, instead of stopping them. Default false.
+   */
+  keepProcessesOnClose?: boolean;
   /**
    * Host environment given to child processes: the lowest precedence layer, an allowlist of the
    * backend's own variables. Read at start time, never taken from a stored snapshot.
@@ -172,9 +183,65 @@ export class ExecutionService {
     this.deps = deps;
   }
 
-  /** Closes executions left non-terminal by a previous backend (their processes are not adopted). */
+  /**
+   * Run once at backend start. An execution a previous backend left `running` whose process is
+   * still alive (same pid and kernel start time) and can be followed again is adopted: it stays
+   * `running`, its output continues and it can be cancelled. Everything else non-terminal (queued,
+   * starting, pseudo-terminal runs, processes that are gone) is closed as failed / `INTERRUPTED`.
+   * Returns how many were closed.
+   */
   recoverOnStartup(): number {
-    return this.deps.executions.failInterruptedExecutions();
+    const adopted = this.adoptRunningExecutions();
+    return this.deps.executions.failInterruptedExecutions(Date.now(), adopted);
+  }
+
+  private adoptRunningExecutions(): string[] {
+    const { executions, runner, scheduler, logStore, processRegistry } = this.deps;
+    if (!processRegistry?.runningProcessOf) return [];
+    const adopted: string[] = [];
+    for (const record of executions.listRunningExecutions()) {
+      if (record.tty || this.active.has(record.id)) continue;
+      try {
+        const process = processRegistry.runningProcessOf(record.id);
+        if (!process) continue;
+        const startedAt = record.startedAt ?? process.identity.startedAt;
+        const handle = runner.adopt(record.id, process.identity, startedAt, {
+          executionId: record.id,
+          logStore,
+          ...(record.timeoutMs === null
+            ? {}
+            : { timeoutMs: record.timeoutMs - (Date.now() - startedAt) }),
+          onBatch: (entries) =>
+            this.deps.publish?.({ type: 'output', executionId: record.id, entries }),
+        });
+        if (!handle) continue;
+        scheduler.adoptRunning({ id: record.id, actionId: record.actionId, mode: 'concurrent' });
+        processRegistry.registerAdopted?.(process.identity.id);
+        let finish!: () => void;
+        const run: ActiveRun = {
+          stopRequested: false,
+          completion: new Promise<void>((resolve) => {
+            finish = resolve;
+          }),
+        };
+        this.active.set(record.id, run);
+        void handle.completion
+          .then((result) => {
+            this.unregisterProcess(process.identity.id, result.endedAt);
+            this.finishAttempt(record.id, process.attempt, result);
+          })
+          .catch(() => undefined)
+          .finally(() => {
+            this.active.delete(record.id);
+            finish();
+            this.pump();
+          });
+        adopted.push(record.id);
+      } catch {
+        // an execution that cannot be adopted is closed as interrupted like before
+      }
+    }
+    return adopted;
   }
 
   startAction(actionId: string, options: StartActionOptions = {}): ExecutionRecord {
@@ -362,11 +429,18 @@ export class ExecutionService {
   async close(): Promise<void> {
     this.closed = true;
     const runs = [...this.active.entries()];
+    const waiting: Promise<void>[] = [];
     for (const [id, run] of runs) {
+      // Left running for the next backend to adopt: its completion never resolves here.
+      if (this.deps.keepProcessesOnClose && this.deps.runner.detach(id)) {
+        this.active.delete(id);
+        continue;
+      }
       run.stopRequested = true;
       await this.deps.runner.stop(id).catch(() => false);
+      waiting.push(run.completion);
     }
-    await Promise.all(runs.map(([, run]) => run.completion));
+    await Promise.all(waiting);
     this.spawnEnvironments.clear();
     await this.deps.logStore.close();
   }

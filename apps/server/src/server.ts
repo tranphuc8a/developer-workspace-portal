@@ -279,6 +279,7 @@ export async function buildServer(overrides: Partial<ServerConfig> = {}): Promis
     logDirectory: join(config.dataDirectory, 'logs'),
     maxConcurrentExecutions: config.maxConcurrentExecutions,
     ttyEnabled: config.execTty !== false,
+    processSurvival: config.execSurvive === true,
     publish: publishExecutionEvent,
     publishWorkspace: publishWorkspaceEvent,
     publishWorkspaceDelta,

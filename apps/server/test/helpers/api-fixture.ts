@@ -69,6 +69,9 @@ export async function createApiFixture(
       metricsIntervalMs: 0,
       // Queue tests rely on a small limit; the production default is larger.
       maxConcurrentExecutions: 4,
+      // Processes die with the test backend; survival across a restart has its own tests
+      // (packages/modules/test/executions/survival.test.ts).
+      execSurvive: false,
       ...options,
     });
     const session = await server.inject({

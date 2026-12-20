@@ -36,6 +36,7 @@ describe('project API routes', () => {
       webPort: 5180,
       devUiPorts: [],
       dataDirectory,
+      execSurvive: false,
     });
 
     const session = await server.inject({

@@ -67,12 +67,15 @@ export interface ProcessDriver {
   resize?(identity: ManagedProcessIdentity, cols: number, rows: number): void;
   /**
    * Follows a process started by a previous backend again (output continues, `waitForExit` works).
-   * Resolves false when it cannot: the process is gone, the pid was reused, or the driver's files
+   * Returns false when it cannot: the process is gone, the pid was reused, or the driver's files
    * for it are missing. Only drivers whose processes outlive the backend implement it.
    */
-  adopt?(identity: ManagedProcessIdentity, onOutput?: ProcessOutputHandler): Promise<boolean>;
-  /** Stops following without stopping the process, so the next backend can `adopt` it. */
-  detach?(identity: ManagedProcessIdentity): void;
+  adopt?(identity: ManagedProcessIdentity, onOutput?: ProcessOutputHandler): boolean;
+  /**
+   * Stops following without stopping the process, so the next backend can `adopt` it. A driver that
+   * wraps others returns false when the process cannot be left running (then the caller stops it).
+   */
+  detach?(identity: ManagedProcessIdentity): boolean | void;
 }
 
 export interface FileSystemDriver {

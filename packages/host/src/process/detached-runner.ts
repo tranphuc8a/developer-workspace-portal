@@ -172,10 +172,10 @@ export class DetachedProcessDriver implements ProcessDriver {
 
   /**
    * Follows a process started by a previous backend again: output continues from the stored
-   * position and `waitForExit` resolves when it ends. Resolves false (nothing is tracked) when the
+   * position and `waitForExit` resolves when it ends. Returns false (nothing is tracked) when the
    * process is gone, its pid now belongs to another process, or its files are missing.
    */
-  async adopt(identity: ManagedProcessIdentity, onOutput?: ProcessOutputHandler): Promise<boolean> {
+  adopt(identity: ManagedProcessIdentity, onOutput?: ProcessOutputHandler): boolean {
     if (this.processes.has(identity.id)) return true;
     const files = this.filesOf(identity.id);
     if (!this.isAlive(identity) || !existsSync(files.out) || !existsSync(files.err)) return false;

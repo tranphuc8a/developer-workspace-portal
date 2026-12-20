@@ -93,7 +93,7 @@ describe.runIf(posix)('DetachedProcessDriver', () => {
 
     const second = new DetachedProcessDriver({ directory, pollMs: 10 });
     const after = collector();
-    expect(await second.adopt(identity, after.handler)).toBe(true);
+    expect(second.adopt(identity, after.handler)).toBe(true);
     expect(await second.waitForExit(identity)).toEqual({ exitCode: 4, signal: null });
     expect(after.text('stdout')).toBe('two\n');
     expect(before.text('stdout')).toBe('one\n');
@@ -107,7 +107,7 @@ describe.runIf(posix)('DetachedProcessDriver', () => {
     await new Promise((resolve) => setTimeout(resolve, 350));
     const second = new DetachedProcessDriver({ directory, pollMs: 10 });
     const output = collector();
-    expect(await second.adopt(identity, output.handler)).toBe(true);
+    expect(second.adopt(identity, output.handler)).toBe(true);
     expect((await second.waitForExit(identity)).exitCode).toBe(0);
     expect(output.text('stdout')).toBe('late\n');
   });
@@ -117,7 +117,7 @@ describe.runIf(posix)('DetachedProcessDriver', () => {
     const identity = await first.start(command('sleep 30 & sleep 30'));
     first.detach(identity);
     const second = new DetachedProcessDriver({ directory, pollMs: 10 });
-    expect(await second.adopt(identity)).toBe(true);
+    expect(second.adopt(identity)).toBe(true);
     await second.stop(identity, 50);
     expect(await second.waitForExit(identity)).toEqual({
       exitCode: null,
@@ -130,11 +130,11 @@ describe.runIf(posix)('DetachedProcessDriver', () => {
     const identity = await driver.start(command('true'));
     await driver.waitForExit(identity);
     const other = new DetachedProcessDriver({ directory, pollMs: 10 });
-    expect(await other.adopt(identity)).toBe(false);
-    expect(await other.adopt({ ...identity, pid: process.pid, startTicks: 1 })).toBe(false);
+    expect(other.adopt(identity)).toBe(false);
+    expect(other.adopt({ ...identity, pid: process.pid, startTicks: 1 })).toBe(false);
     const { startTicks: _ignored, ...withoutTicks } = { ...identity, pid: process.pid };
     void _ignored;
-    expect(await other.adopt(withoutTicks)).toBe(false);
+    expect(other.adopt(withoutTicks)).toBe(false);
   });
 
   it('empties a fully read output file that grew past the limit', async () => {

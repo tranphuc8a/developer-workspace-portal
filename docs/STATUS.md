@@ -4,6 +4,14 @@
 
 **Báo cáo lịch sử 2026-11-22:** Phase 0, UX-0, Phase 1 (Wave 1 + UX-1), Phase 2 backend, Phase 2 web (Wave 2b) và WP-F được ghi là hoàn tất; UX gate PASS có điều kiện. Phase 3 được ghi là bước kế tiếp.
 
+## Phase 12b — Theme Liquid Glass (2026-12-20)
+
+- Nhánh `feat/theme-glass` (chồng lên `feat/theme-blueprint`, PR #16). Không thêm dependency. Thiết kế: `docs/design/05-design-tokens.md` §1c.
+- `Mode` thêm `glass-dark`/`glass-light`; preference `glass` theo hệ thống. Nền tảng dùng được cho skin trong suốt khác: ba tầng bề mặt, biến `--dwp-glass-*`, `appearance.ts`, tuỳ chọn **Giảm độ trong suốt** (người dùng/OS/không hỗ trợ blur) với bản đặc `glassSolid`.
+- Khúc xạ SVG (Chromium) cho bề mặt nổi, tắt được. Đã sửa `color-scheme` (trước đó nhận `blueprint` — giá trị không hợp lệ — nay dùng độ sáng thật) và `forceColorMode` của canvas DAG.
+- Test: `glass-theme.test.ts` (tương phản trường hợp xấu nhất), `refraction.test.ts`, `e2e/theme-glass.spec.ts`.
+- **Chưa làm:** quét axe từng màn nghiệp vụ ở glass; đo hiệu năng cuộn đồ thị 10.000 commit trên GPU yếu; blur chưa áp cho tooltip; cổng `ui-ux-owner`. Phát hiện thêm (không do glass): danh sách lệnh trong command palette bị dòng chữ sát/chồng nhau ở mọi theme.
+
 ## Phase 12 — Theme Blueprint (2026-12-20)
 
 - Nhánh `feat/theme-blueprint`. Không thêm dependency, không đổi server ngoài enum theme của profile (`AppProfileThemeSchema` thêm `blueprint`, tương thích ngược). Thiết kế: `docs/design/05-design-tokens.md` §1b.

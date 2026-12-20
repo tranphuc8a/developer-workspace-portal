@@ -43,6 +43,16 @@ Script contrast chạy từ token thật: `npx tsx apps/web/scripts/contrast.mjs
 - Nơi khác có bảng theo mode: palette xterm (`terminal-theme.ts`), `LANE_PALETTE` (đồ thị Git), canvas DAG (`forceColorMode` = dark).
 - Kiểm: `test/design-system/blueprint-theme.test.ts` (tương phản chữ/trạng thái/lane/terminal), `e2e/theme-blueprint.spec.ts` (shell 4 viewport + gallery: tràn ngang + axe; menu đổi theme).
 
+## 1c. Theme Liquid Glass (kính mờ, sáng + tối)
+- `Mode` thêm `glass-dark` / `glass-light`; `ThemePreference` thêm `glass` (theo `prefers-color-scheme` như `system`), `glass-dark`, `glass-light`. `surfaceOf(mode)` = độ sáng (chọn thuật toán antd, `color-scheme`, `forceColorMode` của React Flow); `skinOf(mode)` = `standard | blueprint | glass`.
+- Mã nguồn: `design-system/glass-theme.ts` (palette mờ + bản đặc, nền, biến), `appearance.ts` (đọc tuỳ chọn dùng chung cho first-paint và `ThemeProvider`, phát hiện `backdrop-filter`/Chromium), `glass.css` (chọn bề mặt nào là kính), `refraction.ts` + `RefractionDefs.tsx` (khúc xạ).
+- **Ba tầng bề mặt:** `backdrop` = nền gradient tĩnh trên `.dwp-root` (`--dwp-wallpaper`); `glass` = chrome + bề mặt nổi: nền mờ (`--dwp-surface`/`--dwp-elevated` là rgba) + `backdrop-filter: var(--dwp-glass-backdrop)` + viền sáng/bóng (`--dwp-glass-edge`, `--dwp-glass-shadow`); `inset` = nội dung dày (bảng, diff, code, đồ thị, terminal) dùng `--dwp-inset` gần đặc, không blur. Kính lồng kính không blur lần hai: phần tử trong biến thành inset.
+- **Giảm độ trong suốt:** `reducedTransparency` hiệu lực = lựa chọn người dùng (`dwp.ui.reducedTransparency`) ?? `prefers-reduced-transparency` ?? *trình duyệt không có `backdrop-filter`*. Khi bật, `paletteFor()` dùng `glassSolid` (nền đặc), mọi biến kính về giá trị trung tính (`none` / `0 0 0 0 transparent`, `--dwp-inset` = `--dwp-surface`) nên CSS không cần nhánh dự phòng riêng; `<html data-transparency="reduced">`. `forced-colors` tắt blur và nền.
+- **Bảo đảm tương phản:** axe không thấy `backdrop-filter`, nên `test/design-system/glass-theme.test.ts` tính chữ/liên kết/màu trạng thái/viền control (3:1)/làn đồ thị trên **nền xấu nhất**: lớp kính phủ lên mọi màu nền (đáy + 3 blob) và "nội dung dày" trung bình, ở 1 và 2 lớp kính chồng nhau. Blur chỉ làm trung bình nên các cực trị này chặn trên. Sàn độ đục: container .66/.74, elevated .82/.88 (tối/sáng).
+- **Khúc xạ (Chromium):** SVG `feImage` (bản đồ dịch chuyển 128² vẽ bằng canvas lúc chạy: xám trung tính ở giữa, dải mép đẩy nội dung vào trong) + `feDisplacementMap`, đơn vị `objectBoundingBox` nên một filter dùng cho mọi kích thước; chỉ áp dụng cho bề mặt nổi (modal, dropdown, popover, select, thông báo) với blur nhẹ hơn (`--dwp-glass-backdrop-sharp`). Bật khi: theme glass + người dùng muốn (`dwp.ui.refraction`) + Chromium + không giảm độ trong suốt; `<html data-refraction="on|off">`.
+- Class antd 6 (khác antd 5): modal = `.ant-modal-container`, drawer = `.ant-drawer-section`, popover = `.ant-popover-container`.
+- Kiểm: `glass-theme.test.ts`, `refraction.test.ts`; `e2e/theme-glass.spec.ts` (shell 4 viewport, gallery, Cài đặt, palette + menu: tràn ngang + axe cho cả hai biến thể; đổi theme; blur/nền; giảm độ trong suốt; khúc xạ bật/tắt).
+
 ## 2. Màu
 
 ### 2.1 Neutral / surface

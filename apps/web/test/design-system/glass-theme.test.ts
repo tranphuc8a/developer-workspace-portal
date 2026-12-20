@@ -52,7 +52,7 @@ function surfacesOf(mode: GlassMode): { label: string; color: string }[] {
   const fills = {
     container: token(mode, 'colorBgContainer'),
     elevated: token(mode, 'colorBgElevated'),
-    inset: glassVars(mode, false, '')['--dwp-inset'],
+    inset: glassVars(mode, false, '')['--dwp-inset'] ?? '',
   };
   const out: { label: string; color: string }[] = [];
   for (const backdrop of [base, ...blobs, dense]) {
@@ -116,7 +116,10 @@ describe('liquid glass themes', () => {
       });
 
       it('draws graph lanes and terminal text on the opaque inset tier', () => {
-        const inset = over(glassVars(mode, false, '')['--dwp-inset'], glassBackdrops[mode].dense);
+        const inset = over(
+          glassVars(mode, false, '')['--dwp-inset'] ?? '',
+          glassBackdrops[mode].dense,
+        );
         for (const lane of LANE_PALETTE[mode]) {
           expect(contrastRatio(lane, inset), `lane ${lane}`).toBeGreaterThanOrEqual(3);
         }

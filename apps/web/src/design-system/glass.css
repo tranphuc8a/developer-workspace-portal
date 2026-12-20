@@ -1,0 +1,113 @@
+/*
+ * Liquid Glass skin (`data-theme='glass-dark' | 'glass-light'`). Colours, radii, the wallpaper and
+ * the blur come from the tokens in theme.ts / glass-theme.ts (`--dwp-*`); this file only decides
+ * which surfaces are glass. Three tiers:
+ *   backdrop  the wallpaper on `.dwp-root` (blurred by the glass above it)
+ *   glass     chrome and floating surfaces: translucent fill + backdrop blur + specular edge
+ *   inset     dense content (tables, diffs, code, graphs): near-opaque, never blurred
+ * With reduced transparency (or no `backdrop-filter`) every variable is neutral and the fills are
+ * opaque, so none of these rules needs a separate fallback.
+ */
+
+[data-theme^='glass'] .dwp-root {
+  background-color: var(--dwp-bg);
+  background-image: var(--dwp-wallpaper);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+[data-theme^='glass'] .dwp-root .ant-layout,
+[data-theme^='glass'] .dwp-app-layout,
+[data-theme^='glass'] .dwp-content-column {
+  background: transparent;
+}
+
+/* Glass: chrome, cards and floating surfaces. */
+[data-theme^='glass']
+  :is(
+    .ant-layout-header,
+    .dwp-topbar,
+    .dwp-sider,
+    .dwp-statusbar,
+    .dwp-page-bar,
+    .dwp-bottom-panel,
+    .dwp-state-panel,
+    .ant-card,
+    .ant-modal-container,
+    .ant-drawer-section,
+    .ant-dropdown .ant-dropdown-menu,
+    .ant-popover-inner,
+    .ant-popover-container,
+    .ant-select-dropdown,
+    .ant-picker-dropdown .ant-picker-panel-container,
+    .ant-notification-notice,
+    .ant-message-notice-content
+  ) {
+  -webkit-backdrop-filter: var(--dwp-glass-backdrop);
+  backdrop-filter: var(--dwp-glass-backdrop);
+  box-shadow: var(--dwp-glass-edge), var(--dwp-glass-shadow);
+}
+
+/* Glass inside glass would blur twice and stack fills: the inner one becomes an inset. */
+[data-theme^='glass']
+  :is(
+    .dwp-sider,
+    .dwp-bottom-panel,
+    .dwp-state-panel,
+    .ant-card,
+    .ant-modal-container,
+    .ant-drawer-section
+  )
+  :is(.dwp-state-panel, .ant-card) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--dwp-inset);
+  box-shadow: none;
+}
+
+/* Inset: dense, scrolling or monospaced content stays legible and cheap to paint. */
+[data-theme^='glass']
+  :is(
+    .ant-table-wrapper .ant-table,
+    .dwp-diff,
+    .dwp-adv-graph,
+    .dwp-adv-body,
+    .dwp-adv-reflog,
+    .dwp-files-code,
+    .dwp-exec-command,
+    .dwp-env-revealed,
+    .dwp-tl-scroll,
+    .dwp-set-preview,
+    .dwp-term-lost
+  ) {
+  background: var(--dwp-inset);
+}
+
+@media (forced-colors: active) {
+  [data-theme^='glass'] .dwp-root {
+    background-image: none;
+  }
+
+  [data-theme^='glass'] * {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/*
+ * Refraction (Chromium, `data-refraction='on'` is set only when supported and transparency is full):
+ * floating surfaces bend what is behind their rim through the SVG filter in RefractionDefs.
+ */
+[data-theme^='glass'][data-refraction='on']
+  :is(
+    .ant-modal-container,
+    .ant-dropdown .ant-dropdown-menu,
+    .ant-popover-inner,
+    .ant-popover-container,
+    .ant-select-dropdown,
+    .ant-notification-notice,
+    .ant-message-notice-content
+  ) {
+  -webkit-backdrop-filter: url('#dwp-refract') var(--dwp-glass-backdrop-sharp);
+  backdrop-filter: url('#dwp-refract') var(--dwp-glass-backdrop-sharp);
+}

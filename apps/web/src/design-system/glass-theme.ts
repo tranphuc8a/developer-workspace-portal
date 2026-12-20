@@ -29,7 +29,7 @@ export const glassPalettes = {
     colorBgBase: '#0a0f1f',
     colorBgLayout: '#0a0f1f',
     colorBgContainer: 'rgba(18, 24, 44, 0.66)',
-    colorBgElevated: 'rgba(26, 34, 60, 0.78)',
+    colorBgElevated: 'rgba(26, 34, 60, 0.82)',
     colorBgSpotlight: 'rgba(8, 12, 24, 0.92)',
     colorText: '#f3f6ff',
     colorTextSecondary: '#b9c4dc',
@@ -57,7 +57,7 @@ export const glassPalettes = {
     colorBgBase: '#e8eefb',
     colorBgLayout: '#e8eefb',
     colorBgContainer: 'rgba(255, 255, 255, 0.74)',
-    colorBgElevated: 'rgba(255, 255, 255, 0.84)',
+    colorBgElevated: 'rgba(255, 255, 255, 0.88)',
     colorBgSpotlight: 'rgba(20, 28, 44, 0.92)',
     colorText: '#101a2b',
     colorTextSecondary: '#3d4a63',
@@ -173,6 +173,7 @@ export function glassVars(
     return {
       '--dwp-wallpaper': 'none',
       '--dwp-glass-backdrop': 'none',
+      '--dwp-glass-backdrop-sharp': 'none',
       '--dwp-glass-edge': NEUTRAL_SHADOW,
       '--dwp-glass-shadow': NEUTRAL_SHADOW,
       '--dwp-inset': surface,
@@ -182,6 +183,8 @@ export function glassVars(
   return {
     '--dwp-wallpaper': wallpaperCss(mode),
     '--dwp-glass-backdrop': 'blur(22px) saturate(1.6)',
+    // Refracting surfaces blur less, otherwise the bent edge is smeared away.
+    '--dwp-glass-backdrop-sharp': 'blur(12px) saturate(1.6)',
     '--dwp-glass-edge': dark
       ? 'inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 0 0 1px rgba(255, 255, 255, 0.1)'
       : 'inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.55)',

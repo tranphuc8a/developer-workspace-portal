@@ -25,6 +25,7 @@ import {
   TabStrip,
   statusTokens,
   useDwpTheme,
+  type Mode,
 } from '../../../../design-system';
 import { useT } from '../../../../i18n';
 import { navigateTo } from '../../../../shell/navigation';
@@ -87,7 +88,7 @@ export function NodeDetailPanel({
 const NARROW = 768;
 
 /** Colour of an attempt's left edge, from the shared status tokens (the state is also in words). */
-function attemptColor(mode: 'dark' | 'light', state: string): string {
+function attemptColor(mode: Mode, state: string): string {
   const execution = statusTokens[mode].execution as Record<string, { color: string }>;
   const key =
     state === 'succeeded'

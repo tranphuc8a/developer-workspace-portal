@@ -18,7 +18,8 @@ function prepareThemeBeforeFirstPaint(): void {
   let density: Density = 'compact';
   try {
     const saved = window.localStorage.getItem('dwp.ui.theme');
-    if (saved === 'dark' || saved === 'light' || saved === 'system') preference = saved;
+    if (saved === 'dark' || saved === 'light' || saved === 'blueprint' || saved === 'system')
+      preference = saved;
     density =
       window.localStorage.getItem('dwp.ui.density') === 'comfortable' ? 'comfortable' : 'compact';
   } catch {

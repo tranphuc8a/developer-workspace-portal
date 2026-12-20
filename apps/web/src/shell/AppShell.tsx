@@ -13,6 +13,7 @@ import {
   MenuFoldOutlined,
   MenuOutlined,
   MenuUnfoldOutlined,
+  BuildOutlined,
   MoonOutlined,
   SearchOutlined,
   SunOutlined,
@@ -395,6 +396,10 @@ function AppShellFrame({
     { key: 'theme:system', label: checked(t('shell.theme.system'), preference === 'system') },
     { key: 'theme:dark', label: checked(t('shell.theme.dark'), preference === 'dark') },
     { key: 'theme:light', label: checked(t('shell.theme.light'), preference === 'light') },
+    {
+      key: 'theme:blueprint',
+      label: checked(t('shell.theme.blueprint'), preference === 'blueprint'),
+    },
     { type: 'divider' as const },
     { key: 'density:compact', label: checked(t('shell.density.compact'), density === 'compact') },
     {
@@ -436,7 +441,13 @@ function AppShellFrame({
   );
 
   const ThemeIcon =
-    preference === 'dark' ? MoonOutlined : preference === 'light' ? SunOutlined : BulbOutlined;
+    preference === 'dark'
+      ? MoonOutlined
+      : preference === 'light'
+        ? SunOutlined
+        : preference === 'blueprint'
+          ? BuildOutlined
+          : BulbOutlined;
 
   return (
     <Layout className="dwp-app-layout" data-view={view.mode}>

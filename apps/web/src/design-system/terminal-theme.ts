@@ -79,6 +79,30 @@ const palettes: Record<Mode, TerminalPalette> = {
     brightCyan: '#3192aa',
     brightWhite: '#8c959f',
   },
+  blueprint: {
+    background: '#071a2f',
+    foreground: '#e8f4ff',
+    cursor: '#5cc8ff',
+    cursorAccent: '#071a2f',
+    selectionBackground: '#1d5a96',
+    selectionInactiveBackground: '#154670',
+    black: '#5b7fa6',
+    red: '#ff8a84',
+    green: '#56d364',
+    yellow: '#e3b341',
+    blue: '#79c0ff',
+    magenta: '#d2a8ff',
+    cyan: '#4fe0d4',
+    white: '#a9c7e6',
+    brightBlack: '#7ea3c9',
+    brightRed: '#ffa8a3',
+    brightGreen: '#7ee787',
+    brightYellow: '#f2cc60',
+    brightBlue: '#a5d6ff',
+    brightMagenta: '#e2c5ff',
+    brightCyan: '#7aeee3',
+    brightWhite: '#ffffff',
+  },
 };
 
 export function terminalTheme(mode: Mode): TerminalPalette {
@@ -87,7 +111,7 @@ export function terminalTheme(mode: Mode): TerminalPalette {
 
 /** Search highlights (xterm needs `#RRGGBB`). */
 export function terminalSearchColors(mode: Mode) {
-  return mode === 'dark'
+  return mode !== 'light'
     ? {
         matchBackground: '#5a4a00',
         matchBorder: '#d29922',

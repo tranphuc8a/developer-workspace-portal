@@ -32,8 +32,16 @@ Script contrast chạy từ token thật: `npx tsx apps/web/scripts/contrast.mjs
 - Dark (mặc định): `theme.darkAlgorithm` + `theme.compactAlgorithm`. Light: `theme.defaultAlgorithm` + `theme.compactAlgorithm`.
 - **Thứ tự thuật toán thực tế:** `[dark|default, (compact), dwpAlgorithm]` — `dwpAlgorithm` (trong `theme.ts`) chạy **cuối** để đặt lại thang chữ, chiều cao control và màu semantic (xem §0b #1–3).
 - Comfortable (tùy chọn Settings): bỏ `compactAlgorithm`; `dwpAlgorithm` đặt body 14px, control 32/28/40.
-- Mode: `system` (theo `prefers-color-scheme`) | `dark` | `light`; lưu localStorage (`dwp.ui.theme`). `ThemeProvider` đặt `<html data-theme data-density data-motion>` + toàn bộ `--dwp-*` (sinh từ `dwpCssVars`) trước khi render (không nháy).
+- Mode: `system` (theo `prefers-color-scheme`) | `dark` | `light` | `blueprint` (xem §1b); lưu localStorage (`dwp.ui.theme`). `ThemeProvider` đặt `<html data-theme data-density data-motion>` + toàn bộ `--dwp-*` (sinh từ `dwpCssVars`) trước khi render (không nháy).
 - antd 6 luôn dùng CSS variables (không có `cssVar: true`); `hashed: false` (giảm kích thước class, debug dễ hơn).
+
+## 1b. Theme Blueprint (bản vẽ kỹ thuật)
+- `Mode = 'dark' | 'light' | 'blueprint'`; blueprint dùng `darkAlgorithm` và **không** được `system` tự chọn. `isDarkSurface(mode)` cho mọi chỗ cần biết nền tối (status tint, màu tìm kiếm terminal).
+- Bảng màu (`palettes.blueprint` trong `theme.ts`): nền `#091f38`, panel `#0c2d50`, nổi `#0f3860`, hover `#123f6b`, chữ `#e8f4ff` / phụ `#a9c7e6` / tertiary `#8fb2d6`, nhấn cyan `#5cc8ff`, viền control `#5b8fc4` (≥3:1), đường kẻ `#3a6ea8`, chữ trên nút primary `#06182b`.
+- Màu trạng thái = `statusTokens.dark` sáng hơn qua `blueprintStatusColors` (xám `#8b949e`→`#a9c7e6`, đỏ `#f85149`→`#ff8a84`, xanh `#3fb950`→`#56d364`, cam, vàng) để ≥4.5:1 trên panel/hover.
+- Hình dạng: radius 2/2/2/0 (qua `shapes.square`, cả token antd lẫn `--dwp-radius*`); lưới nền `--dwp-grid-size/minor/major` (trong suốt ở dark/light); khối CSS `[data-theme='blueprint']` cuối `global.css` vẽ lưới, heading/đầu bảng monospace, dòng bảng nét đứt. Layout/content trong suốt để lưới lộ ở khoảng trống, panel giữ nền đặc nên chữ không nằm trên lưới.
+- Nơi khác có bảng theo mode: palette xterm (`terminal-theme.ts`), `LANE_PALETTE` (đồ thị Git), canvas DAG (`forceColorMode` = dark).
+- Kiểm: `test/design-system/blueprint-theme.test.ts` (tương phản chữ/trạng thái/lane/terminal), `e2e/theme-blueprint.spec.ts` (shell 4 viewport + gallery: tràn ngang + axe; menu đổi theme).
 
 ## 2. Màu
 

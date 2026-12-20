@@ -16,6 +16,7 @@ import {
   type GraphGeometry,
   type LaneStyle,
   type RowLayout,
+  type ThemeMode,
 } from './graph-model';
 import './advanced.css';
 
@@ -77,7 +78,7 @@ function RowGraph({
 }: {
   layout: RowLayout;
   geometry: GraphGeometry;
-  mode: 'dark' | 'light';
+  mode: ThemeMode;
 }) {
   const style = laneStyle(layout.lane, mode);
   return (
@@ -110,7 +111,7 @@ export function GraphLegend({
   mode,
 }: {
   commits: readonly GitGraphCommit[];
-  mode: 'dark' | 'light';
+  mode: ThemeMode;
 }) {
   const { t } = useT();
   const lanes = usedLanes(commits).slice(0, 12);

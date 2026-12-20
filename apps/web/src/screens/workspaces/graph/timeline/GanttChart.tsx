@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { Button } from 'antd';
 import { ZoomInOutlined, ZoomOutOutlined, ExpandOutlined } from '@ant-design/icons';
-import { statusTokens, useContainerSize, useDwpTheme } from '../../../../design-system';
+import { statusTokens, useContainerSize, useDwpTheme, type Mode } from '../../../../design-system';
 import { useT, type TFunction } from '../../../../i18n';
 import { formatDuration } from '../../../executions/execution-state';
 import { memberStateDisplay } from '../../workspace-model';
@@ -36,7 +36,7 @@ const NARROW_BELOW = 520;
 // Room after the last tick so its label (e.g. "2m05s") does not widen the scroll area at zoom 1.
 const PAD_RIGHT = 56;
 
-function stateColor(mode: 'dark' | 'light', row: GanttRow): string {
+function stateColor(mode: Mode, row: GanttRow): string {
   const display = memberStateDisplay(row.state);
   const collection = statusTokens[mode][display.kind] as Record<string, { color: string }>;
   return (collection[display.state] ?? collection.Unknown)!.color;

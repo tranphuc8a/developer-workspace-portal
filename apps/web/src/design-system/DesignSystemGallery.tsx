@@ -56,6 +56,7 @@ export function DesignSystemGallery() {
               { label: 'Theo hệ thống', value: 'system' },
               { label: 'Tối', value: 'dark' },
               { label: 'Sáng', value: 'light' },
+              { label: 'Blueprint', value: 'blueprint' },
             ]}
             onChange={(value) => setPreference(value as typeof preference)}
           />

@@ -6,7 +6,7 @@ import {
 } from '../../src/design-system/terminal-theme';
 
 describe('terminal theme', () => {
-  for (const mode of ['dark', 'light'] as const) {
+  for (const mode of ['dark', 'light', 'blueprint'] as const) {
     it(`keeps ${mode} text, cursor and search highlights readable (WCAG AA)`, () => {
       const palette = terminalTheme(mode);
       expect(contrastRatio(palette.foreground, palette.background)).toBeGreaterThanOrEqual(7);

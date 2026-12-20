@@ -453,3 +453,46 @@ select {
   border: var(--dwp-border-width) solid var(--dwp-control-border);
   border-radius: var(--dwp-radius-sm);
 }
+
+/*
+ * Blueprint theme (technical-drawing sheet). Colours, radii and the grid size/colours come from the
+ * tokens in theme.ts (`--dwp-*`); this block only draws the sheet and the line work. Panels keep an
+ * opaque surface, so the grid shows in the gutters and never behind text.
+ */
+[data-theme='blueprint'] .dwp-root {
+  background-color: var(--dwp-bg);
+  background-image:
+    linear-gradient(var(--dwp-grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--dwp-grid-major) 1px, transparent 1px),
+    linear-gradient(var(--dwp-grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--dwp-grid-minor) 1px, transparent 1px);
+  background-size:
+    calc(var(--dwp-grid-size) * 5) calc(var(--dwp-grid-size) * 5),
+    calc(var(--dwp-grid-size) * 5) calc(var(--dwp-grid-size) * 5),
+    var(--dwp-grid-size) var(--dwp-grid-size),
+    var(--dwp-grid-size) var(--dwp-grid-size);
+}
+
+[data-theme='blueprint'] .dwp-root .ant-layout,
+[data-theme='blueprint'] .dwp-app-layout,
+[data-theme='blueprint'] .dwp-content-column {
+  background: transparent;
+}
+
+/* Dimension-line feel: monospace headings and table heads, dashed row separators. */
+[data-theme='blueprint'] .dwp-root h1,
+[data-theme='blueprint'] .dwp-root h2,
+[data-theme='blueprint'] .dwp-root h3,
+[data-theme='blueprint'] .dwp-root .ant-card-head-title,
+[data-theme='blueprint'] .dwp-root .ant-table-thead > tr > th {
+  font-family: var(--dwp-font-family-code);
+  letter-spacing: 0.01em;
+}
+
+[data-theme='blueprint'] .dwp-root .ant-table-tbody > tr > td {
+  border-bottom-style: dashed;
+}
+
+[data-theme='blueprint'] .dwp-root .ant-divider {
+  border-block-start-style: dashed;
+}

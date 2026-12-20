@@ -105,6 +105,7 @@ export const shell = {
   'shell.theme.system': 'Giao diện theo hệ thống',
   'shell.theme.dark': 'Giao diện tối',
   'shell.theme.light': 'Giao diện sáng',
+  'shell.theme.blueprint': 'Giao diện bản vẽ (blueprint)',
   'shell.density.compact': 'Mật độ gọn',
   'shell.density.comfortable': 'Mật độ thoáng',
   'shell.panel.show': 'Hiện bảng dưới',

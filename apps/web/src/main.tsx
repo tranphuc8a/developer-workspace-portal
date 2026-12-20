@@ -14,6 +14,7 @@ import {
 import { dwpCssVars, resolvedMode } from './design-system/theme';
 import { initI18n } from './i18n';
 import './design-system/global.css';
+import './design-system/glass.css';
 import App from './App';
 
 function prepareThemeBeforeFirstPaint(): void {

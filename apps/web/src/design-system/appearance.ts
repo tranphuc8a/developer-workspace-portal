@@ -78,7 +78,7 @@ export function supportsBackdropBlur(): boolean {
 export function supportsRefraction(): boolean {
   try {
     return (
-      /\bChrome\/\d+/.test(navigator.userAgent) &&
+      /Chrom(?:e|ium)\/\d+/.test(navigator.userAgent) &&
       CSS.supports('backdrop-filter', 'url(#dwp-refract) blur(1px)')
     );
   } catch {

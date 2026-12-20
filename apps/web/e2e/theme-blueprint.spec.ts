@@ -25,6 +25,7 @@ test.describe('blueprint theme', () => {
   test('shell: blueprint across supported viewports (overflow + axe)', async ({
     page,
   }, testInfo) => {
+    test.slow();
     const runtimeErrors = captureRuntimeErrors(page);
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'blueprint');

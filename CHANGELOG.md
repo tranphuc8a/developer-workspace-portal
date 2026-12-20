@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- **Liquid Glass theme (light and dark):** translucent surfaces that blur the colourful wallpaper behind them, specular edges, rounder corners; "Liquid Glass" follows the system light/dark setting, or pick the light/dark variant explicitly. Dense content (tables, diffs, code, graphs, terminal) stays on near-opaque insets. Floating surfaces (palette, menus, dialogs) bend the background at their rim in Chromium-based browsers (SVG refraction, switchable). New **Reduce transparency** setting (also follows the OS preference and kicks in when the browser cannot blur) swaps every glass fill for a solid one; text and status colours are verified against the worst-case backdrop.
 - **Blueprint theme:** a technical-drawing look (Prussian-blue sheet with a grid, pale line work, cyan accent, square corners, monospace headings). Choose it from the theme menu or Settings → Appearance; it is never picked by "follow system". App profiles can store it as their theme. Colours keep WCAG AA contrast (axe and unit tests), including status colours, the commit graph lanes and the terminal palette.
 
 ## [1.1] - 2026-12-05

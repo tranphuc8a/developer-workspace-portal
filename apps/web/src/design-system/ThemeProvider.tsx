@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { ConfigProvider } from 'antd';
 import { antdLocales, useLocale } from '../i18n';
+import { RefractionDefs } from './RefractionDefs';
 import {
   effectiveReducedTransparency,
   readDensity,
@@ -194,6 +195,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     <ThemeContext.Provider value={value}>
       <ConfigProvider theme={config} locale={antdLocales[locale]}>
         <div className="dwp-root" style={variables}>
+          {refraction ? <RefractionDefs /> : null}
           {children}
         </div>
       </ConfigProvider>

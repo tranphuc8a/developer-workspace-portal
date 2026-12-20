@@ -32,7 +32,9 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 function readPreference(): ThemePreference {
   try {
     const stored = window.localStorage.getItem('dwp.ui.theme');
-    return stored === 'dark' || stored === 'light' || stored === 'system' ? stored : 'system';
+    return stored === 'dark' || stored === 'light' || stored === 'blueprint' || stored === 'system'
+      ? stored
+      : 'system';
   } catch {
     return 'system';
   }

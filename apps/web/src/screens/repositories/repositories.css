@@ -877,6 +877,12 @@
   color: #f85149;
 }
 
+/* The red above is under 4.5:1 on the blueprint surfaces. */
+[data-theme='blueprint'] .dwp-git-kind.is-deleted,
+[data-theme='blueprint'] .dwp-git-kind.is-conflict {
+  color: #ff8a84;
+}
+
 /* Commit dock. */
 .dwp-commit-dock {
   display: flex;

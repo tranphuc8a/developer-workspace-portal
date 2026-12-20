@@ -1,15 +1,26 @@
 import type { GitGraph, GitGraphCommit } from '@dwp/contracts';
 import { labelTable, translate } from '../../../i18n';
+import type { Mode } from '../../../design-system/theme';
 
 // Pure model of the commit graph: lane styles (colour + shape + letter), SVG geometry computed
 // from the server's lane data, page merging, search and keyboard navigation. No React, no DOM.
 
-export type ThemeMode = 'dark' | 'light';
+export type ThemeMode = Mode;
 
 /** Eight lane colours with >= 3:1 contrast on the surface of their theme (graphics, not text). */
 export const LANE_PALETTE: Record<ThemeMode, readonly string[]> = {
   dark: ['#58a6ff', '#3fb950', '#d29922', '#f778ba', '#a371f7', '#39c5cf', '#f0883e', '#9da7b3'],
   light: ['#0969da', '#1a7f37', '#9a6700', '#bf3989', '#8250df', '#0f7b8a', '#bc4c00', '#57606a'],
+  blueprint: [
+    '#5cc8ff',
+    '#56d364',
+    '#e3b341',
+    '#ff9ad0',
+    '#b79cff',
+    '#4fe0d4',
+    '#ffa65c',
+    '#a9c7e6',
+  ],
 };
 
 export const LANE_SHAPES = ['circle', 'square', 'diamond', 'triangle'] as const;

@@ -4,6 +4,14 @@
 
 **Báo cáo lịch sử 2026-11-22:** Phase 0, UX-0, Phase 1 (Wave 1 + UX-1), Phase 2 backend, Phase 2 web (Wave 2b) và WP-F được ghi là hoàn tất; UX gate PASS có điều kiện. Phase 3 được ghi là bước kế tiếp.
 
+## Phase 12 — Theme Blueprint (2026-12-20)
+
+- Nhánh `feat/theme-blueprint`. Không thêm dependency, không đổi server ngoài enum theme của profile (`AppProfileThemeSchema` thêm `blueprint`, tương thích ngược). Thiết kế: `docs/design/05-design-tokens.md` §1b.
+- `Mode` = `dark | light | blueprint` (`theme.ts`), `ThemePreference` thêm `blueprint`; `system` không bao giờ chọn blueprint. Palette, tooltip, `statusTokens.blueprint` (dẫn xuất từ dark, nâng sáng các màu <4.5:1), radius vuông, biến lưới `--dwp-grid-*`; khối `[data-theme='blueprint']` cuối `global.css`.
+- Đã nối: menu theme ở AppShell (icon `BuildOutlined`), Settings → Giao diện, profile ứng dụng, gallery `/_ds`, palette xterm, `LANE_PALETTE`, canvas DAG (`forceColorMode` dark), `statusTint`.
+- Test: `test/design-system/blueprint-theme.test.ts`, `terminal-theme.test.ts` (3 mode), `e2e/theme-blueprint.spec.ts` (shell 4 viewport + gallery axe + đổi theme).
+- **Chưa làm:** biến thể blueprint sáng (đã chốt chỉ một biến thể tối); chưa quét axe từng màn nghiệp vụ ở blueprint (chỉ shell Tổng quan + gallery); cổng `ui-ux-owner`; màu cứng trong CSS màn Git (`repositories.css`, `advanced.css`) mới sửa một chỗ chữ đỏ.
+
 ## Phase 11 — Terminal pha 2 + DAG D7a (2026-12-05)
 
 - Nhánh `feat/terminal-pty-dag-p1` (trên `main` sau PR #2). Không thêm dependency. Bàn giao: `docs/handoff-tp1.md`, `docs/handoff-tp2.md`, `docs/handoff-fb-d7a.md`; kế hoạch DAG P2: `docs/design/17-workspace-dag-p2-plan.md`.

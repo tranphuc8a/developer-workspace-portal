@@ -1,7 +1,7 @@
 import { memo, type CSSProperties } from 'react';
 import { MoreOutlined } from '@ant-design/icons';
 import { Handle, Position, useViewportStore, type Node, type NodeProps } from '@xyflow/react';
-import { StatusTag, useDwpTheme, statusTokens } from '../../../design-system';
+import { StatusTag, useDwpTheme, statusTokens, type Mode } from '../../../design-system';
 import { useT } from '../../../i18n';
 import { formatDuration } from '../../executions/execution-state';
 import { useCanvasActions } from './detail/node-actions-context';
@@ -38,7 +38,7 @@ export const nodeDomId = (index: number): string => `dwp-dag-node-${index}`;
 const isCompact = (state: { transform: readonly [number, number, number] }): boolean =>
   state.transform[2] < LOD_ZOOM;
 
-function stateColor(mode: 'dark' | 'light', view: NodeView): string {
+function stateColor(mode: Mode, view: NodeView): string {
   const display = viewDisplay(view.state);
   const collection = statusTokens[mode][display.kind] as Record<string, { color: string }>;
   return (collection[display.state] ?? collection.Unknown)!.color;

@@ -101,6 +101,7 @@ export const shell: Dictionary<typeof viShell> = {
   'shell.theme.system': 'System theme',
   'shell.theme.dark': 'Dark theme',
   'shell.theme.light': 'Light theme',
+  'shell.theme.blueprint': 'Blueprint theme',
   'shell.density.compact': 'Compact density',
   'shell.density.comfortable': 'Comfortable density',
   'shell.panel.show': 'Show bottom panel',

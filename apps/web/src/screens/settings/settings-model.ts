@@ -93,7 +93,7 @@ export function describeProfileError(error: unknown): SettingsFailure {
 
 export type ProfileFormValues = {
   name: string;
-  theme: '' | 'light' | 'dark' | 'system';
+  theme: '' | 'light' | 'dark' | 'blueprint' | 'system';
   density: '' | 'comfortable' | 'compact';
   /** Interface language the profile sets ('' = leave the current one). */
   language: '' | 'vi' | 'en' | 'system';

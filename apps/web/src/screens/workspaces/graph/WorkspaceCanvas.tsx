@@ -432,7 +432,7 @@ function CanvasInner({ model, store, hintId, name, edit }: WorkspaceCanvasProps)
           nodes={shownNodes}
           edges={edges}
           nodeTypes={nodeTypes}
-          forceColorMode={mode}
+          forceColorMode={mode === 'light' ? 'light' : 'dark'}
           nodesDraggable={editing}
           nodesConnectable={editing}
           snapToGrid={editing}

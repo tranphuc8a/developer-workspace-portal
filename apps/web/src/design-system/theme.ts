@@ -1,7 +1,9 @@
 import { theme, type MappingAlgorithm, type ThemeConfig } from 'antd';
 import type { CSSProperties } from 'react';
 
-export type Mode = 'dark' | 'light';
+export type Mode = 'dark' | 'light' | 'blueprint';
+/** Modes drawn on a dark surface (antd dark algorithm, light-on-dark status colours). */
+export const isDarkSurface = (mode: Mode): boolean => mode !== 'light';
 export type ThemePreference = 'system' | Mode;
 export type Density = 'compact' | 'comfortable';
 
@@ -87,6 +89,36 @@ const palettes = {
     colorLink: '#0969da',
     boxShadowSecondary: '0 8px 24px rgba(31, 35, 40, 0.15)',
   },
+  // Technical-drawing palette: Prussian-blue sheet, pale line work, cyan accent. Contrast of text and
+  // status colours is asserted in test/design-system/blueprint-theme.test.ts.
+  blueprint: {
+    colorPrimary: '#5cc8ff',
+    colorSuccess: '#56d364',
+    colorWarning: '#e3b341',
+    colorError: '#ff8a84',
+    colorErrorHover: '#ffa8a3',
+    colorErrorActive: '#ff6e67',
+    colorInfo: '#79c0ff',
+    colorBgBase: '#091f38',
+    colorBgLayout: '#091f38',
+    colorBgContainer: '#0c2d50',
+    colorBgElevated: '#0f3860',
+    colorBgSpotlight: '#041525',
+    colorText: '#e8f4ff',
+    colorTextSecondary: '#a9c7e6',
+    colorTextTertiary: '#8fb2d6',
+    colorTextQuaternary: '#7ea3c9',
+    colorTextLightSolid: '#06182b',
+    colorBorder: '#5b8fc4',
+    colorBorderSecondary: '#3a6ea8',
+    colorFillTertiary: '#123f6b',
+    colorPrimaryBg: '#0f3d6e',
+    colorPrimaryBorder: '#5cc8ff',
+    colorPrimaryHover: '#8adaff',
+    colorPrimaryActive: '#3fb4f0',
+    colorLink: '#5cc8ff',
+    boxShadowSecondary: '0 0 0 1px #5b8fc4',
+  },
 } as const;
 
 const tooltipPalettes = {
@@ -102,10 +134,16 @@ const tooltipPalettes = {
     keyBackground: '#32383f',
     keyBorder: '#57606a',
   },
+  blueprint: {
+    text: '#e8f4ff',
+    muted: '#a9c7e6',
+    keyBackground: '#0c2d50',
+    keyBorder: '#5b8fc4',
+  },
 } as const;
 
 /** Shared state colors: components read these instead of inventing status colors. */
-export const statusTokens = {
+const baseStatusTokens = {
   dark: {
     execution: {
       Pending: {
@@ -294,6 +332,33 @@ export const statusTokens = {
   },
 } as const;
 
+/** Dark status colours that fall under 4.5:1 on the blueprint surfaces, mapped to lighter ones. */
+const blueprintStatusColors: Record<string, string> = {
+  '#8b949e': '#a9c7e6',
+  '#f85149': '#ff8a84',
+  '#3fb950': '#56d364',
+  '#f0883e': '#ffa65c',
+  '#d29922': '#e3b341',
+};
+
+function recolorStatus<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(recolorStatus) as T;
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, entry]) => [
+      key,
+      key === 'color' && typeof entry === 'string'
+        ? (blueprintStatusColors[entry] ?? entry)
+        : recolorStatus(entry),
+    ]),
+  ) as T;
+}
+
+export const statusTokens = {
+  ...baseStatusTokens,
+  blueprint: recolorStatus(baseStatusTokens.dark),
+} as const;
+
 export type StatusKind = keyof (typeof statusTokens)['dark'];
 export type StatusState<K extends StatusKind> = keyof (typeof statusTokens)['dark'][K] & string;
 
@@ -361,6 +426,19 @@ const componentTokens = {
   },
 } as const;
 
+/** Corner radii: the technical-drawing theme uses square, hairline-framed shapes. */
+const shapes = {
+  rounded: { borderRadius: 6, borderRadiusSM: 4, borderRadiusLG: 8, borderRadiusXS: 2 },
+  square: { borderRadius: 2, borderRadiusSM: 2, borderRadiusLG: 2, borderRadiusXS: 0 },
+} as const;
+const shapeFor = (mode: Mode) => (mode === 'blueprint' ? shapes.square : shapes.rounded);
+
+/** Sheet grid drawn behind the layout (blueprint only; transparent elsewhere). */
+const gridFor = (mode: Mode) =>
+  mode === 'blueprint'
+    ? { size: '24px', minor: 'rgba(92, 200, 255, 0.07)', major: 'rgba(92, 200, 255, 0.16)' }
+    : { size: '24px', minor: 'transparent', major: 'transparent' };
+
 type ThemeVariables = CSSProperties & Record<`--${string}`, string>;
 
 export function resolvedMode(preference: ThemePreference, systemDark: boolean): Mode {
@@ -377,12 +455,14 @@ export function buildTheme(
   reducedMotion = false,
 ): ThemeConfig {
   const palette = palettes[mode];
-  const baseAlgorithm = mode === 'dark' ? theme.darkAlgorithm : theme.defaultAlgorithm;
+  const baseAlgorithm = isDarkSurface(mode) ? theme.darkAlgorithm : theme.defaultAlgorithm;
+  const shape = shapeFor(mode);
   const restoreDwpTokens: MappingAlgorithm = (_seedTokens, derivedTokens) =>
     ({
       ...(derivedTokens ?? {}),
       ...palette,
       ...commonTokens,
+      ...shape,
       fontSize: density === 'compact' ? 13 : 14,
       fontSizeSM: density === 'compact' ? 12 : 13,
       fontSizeLG: density === 'compact' ? 14 : 16,
@@ -405,6 +485,7 @@ export function buildTheme(
     token: {
       ...commonTokens,
       ...palette,
+      ...shape,
       fontSize: density === 'compact' ? 13 : 14,
       fontSizeSM: density === 'compact' ? 12 : 13,
       fontSizeLG: density === 'compact' ? 14 : 16,
@@ -427,6 +508,7 @@ export function buildTheme(
       },
       Menu: {
         ...componentTokens.Menu,
+        itemBorderRadius: shape.borderRadiusSM,
         itemSelectedBg: palette.colorPrimaryBg,
         itemSelectedColor: palette.colorPrimary,
       },
@@ -438,6 +520,10 @@ export function buildTheme(
       Button: {
         ...componentTokens.Button,
         primaryColor: palette.colorTextLightSolid,
+      },
+      Tag: {
+        ...componentTokens.Tag,
+        borderRadiusSM: shape.borderRadiusSM,
       },
       Tooltip: {
         colorTextLightSolid: tooltipPalettes[mode].text,
@@ -455,6 +541,8 @@ export function dwpCssVars(mode: Mode, density: Density = 'compact'): ThemeVaria
   const palette = statusPalette(mode);
   const tooltip = tooltipPalettes[mode];
   const compact = density === 'compact';
+  const shape = shapeFor(mode);
+  const grid = gridFor(mode);
   return {
     '--dwp-bg': palette.colorBgLayout,
     '--dwp-meta-theme-color': palette.colorBgLayout,
@@ -499,10 +587,13 @@ export function dwpCssVars(mode: Mode, density: Density = 'compact'): ThemeVaria
     '--dwp-font-size-section': '16px',
     '--dwp-font-size-heading': '20px',
     '--dwp-line-height-body': '1.5',
-    '--dwp-radius-xs': '2px',
-    '--dwp-radius-sm': '4px',
-    '--dwp-radius': '6px',
-    '--dwp-radius-lg': '8px',
+    '--dwp-radius-xs': `${shape.borderRadiusXS}px`,
+    '--dwp-radius-sm': `${shape.borderRadiusSM}px`,
+    '--dwp-radius': `${shape.borderRadius}px`,
+    '--dwp-radius-lg': `${shape.borderRadiusLG}px`,
+    '--dwp-grid-size': grid.size,
+    '--dwp-grid-minor': grid.minor,
+    '--dwp-grid-major': grid.major,
     '--dwp-border-width': '1px',
     '--dwp-active-bar-width': '2px',
     '--dwp-status-pulse-ring': '6px',
@@ -537,5 +628,5 @@ export function dwpCssVars(mode: Mode, density: Density = 'compact'): ThemeVaria
 }
 
 export function statusTint(mode: Mode, color: string): string {
-  return `color-mix(in srgb, ${color} ${mode === 'dark' ? '12%' : '7%'}, ${palettes[mode].colorBgContainer})`;
+  return `color-mix(in srgb, ${color} ${isDarkSurface(mode) ? '12%' : '7%'}, ${palettes[mode].colorBgContainer})`;
 }

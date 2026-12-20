@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Blueprint theme:** a technical-drawing look (Prussian-blue sheet with a grid, pale line work, cyan accent, square corners, monospace headings). Choose it from the theme menu or Settings → Appearance; it is never picked by "follow system". App profiles can store it as their theme. Colours keep WCAG AA contrast (axe and unit tests), including status colours, the commit graph lanes and the terminal palette.
+
 ## [1.1] - 2026-12-05
 
 ### Added

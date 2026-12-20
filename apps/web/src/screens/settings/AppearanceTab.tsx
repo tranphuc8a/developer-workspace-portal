@@ -29,6 +29,7 @@ export function AppearanceTab() {
             { value: 'system', label: t('settings.appearance.theme.system') },
             { value: 'light', label: t('settings.appearance.theme.light') },
             { value: 'dark', label: t('settings.appearance.theme.dark') },
+            { value: 'blueprint', label: t('settings.appearance.theme.blueprint') },
           ]}
         />
       </div>

@@ -282,9 +282,13 @@ test.describe('workspace canvas node cards (mocked API)', () => {
             const rows = [
               ...node.querySelectorAll('.dwp-dag-title, .dwp-dag-state, .dwp-dag-meta'),
             ];
+            // A row that does not fit is squeezed by the flex column and clips its own text, or
+            // sticks out of the card.
             const outside = rows.filter((row) => {
               const r = row.getBoundingClientRect();
-              return r.height > 0 && (r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5);
+              if (r.height === 0) return false;
+              const squeezed = row.scrollHeight > row.clientHeight + 1;
+              return squeezed || r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5;
             });
             return { id: node.getAttribute('data-testid'), outside: outside.length };
           })

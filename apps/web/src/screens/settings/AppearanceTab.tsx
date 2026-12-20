@@ -6,8 +6,21 @@ import './settings.css';
 
 /** Theme, density and motion. Applied at once and kept in this browser (not in the portal data). */
 export function AppearanceTab() {
-  const { preference, setPreference, density, setDensity, reducedMotion, setReducedMotion } =
-    useDwpTheme();
+  const {
+    preference,
+    setPreference,
+    density,
+    setDensity,
+    reducedMotion,
+    setReducedMotion,
+    reducedTransparency,
+    setReducedTransparency,
+    backdropSupported,
+    refraction,
+    refractionSupported,
+    setRefraction,
+  } = useDwpTheme();
+  const isGlass = preference.startsWith('glass');
   const { t } = useT();
   const language = useLanguage();
   return (
@@ -23,16 +36,36 @@ export function AppearanceTab() {
           optionType="button"
           buttonStyle="solid"
           aria-labelledby="theme-label"
-          value={preference}
+          value={isGlass ? 'glass' : preference}
           onChange={(event) => setPreference(event.target.value as ThemePreference)}
           options={[
             { value: 'system', label: t('settings.appearance.theme.system') },
             { value: 'light', label: t('settings.appearance.theme.light') },
             { value: 'dark', label: t('settings.appearance.theme.dark') },
             { value: 'blueprint', label: t('settings.appearance.theme.blueprint') },
+            { value: 'glass', label: t('settings.appearance.theme.glass') },
           ]}
         />
       </div>
+      {isGlass ? (
+        <div className="dwp-set-field">
+          <span id="glass-variant-label" className="dwp-set-label">
+            {t('settings.appearance.glassVariant')}
+          </span>
+          <Radio.Group
+            optionType="button"
+            buttonStyle="solid"
+            aria-labelledby="glass-variant-label"
+            value={preference}
+            onChange={(event) => setPreference(event.target.value as ThemePreference)}
+            options={[
+              { value: 'glass', label: t('settings.appearance.glassVariant.auto') },
+              { value: 'glass-light', label: t('settings.appearance.glassVariant.light') },
+              { value: 'glass-dark', label: t('settings.appearance.glassVariant.dark') },
+            ]}
+          />
+        </div>
+      ) : null}
       <div className="dwp-set-field">
         <span id="density-label" className="dwp-set-label">
           {t('settings.appearance.density')}
@@ -74,6 +107,34 @@ export function AppearanceTab() {
         />
         <span>{t('settings.appearance.motionHelp')}</span>
       </div>
+      <div className="dwp-set-field">
+        <Switch
+          checked={reducedTransparency}
+          disabled={!backdropSupported}
+          onChange={setReducedTransparency}
+          aria-label={t('settings.appearance.transparency')}
+        />
+        <span>
+          {backdropSupported
+            ? t('settings.appearance.transparencyHelp')
+            : t('settings.appearance.transparencyLocked')}
+        </span>
+      </div>
+      {isGlass ? (
+        <div className="dwp-set-field">
+          <Switch
+            checked={refraction}
+            disabled={!refractionSupported || reducedTransparency}
+            onChange={setRefraction}
+            aria-label={t('settings.appearance.refraction')}
+          />
+          <span>
+            {refractionSupported && !reducedTransparency
+              ? t('settings.appearance.refractionHelp')
+              : t('settings.appearance.refractionUnavailable')}
+          </span>
+        </div>
+      ) : null}
       <Typography.Text type="secondary">{t('settings.appearance.note')}</Typography.Text>
     </section>
   );

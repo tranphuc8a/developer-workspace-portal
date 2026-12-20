@@ -18,6 +18,7 @@ import {
   translate,
   translateDynamic,
 } from '../../i18n';
+import type { ThemePreference } from '../../design-system/theme';
 import { describeEditorReason } from '../files/files-model';
 
 // Pure logic of the Settings screens (docs/18): tabs, application profiles, external editors and
@@ -93,7 +94,7 @@ export function describeProfileError(error: unknown): SettingsFailure {
 
 export type ProfileFormValues = {
   name: string;
-  theme: '' | 'light' | 'dark' | 'blueprint' | 'system';
+  theme: '' | ThemePreference;
   density: '' | 'comfortable' | 'compact';
   /** Interface language the profile sets ('' = leave the current one). */
   language: '' | 'vi' | 'en' | 'system';

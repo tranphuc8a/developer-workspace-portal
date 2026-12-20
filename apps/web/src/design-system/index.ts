@@ -15,6 +15,7 @@ export {
   resolvedMode,
   statusTint,
   statusTokens,
+  surfaceOf,
   type Density,
   type Mode,
   type StatusKind,

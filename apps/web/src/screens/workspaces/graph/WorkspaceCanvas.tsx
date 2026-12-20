@@ -25,7 +25,7 @@ import {
 } from '@xyflow/react';
 import { ExpandOutlined, ZoomInOutlined, ZoomOutOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
-import { statusTokens, useDwpTheme } from '../../../design-system';
+import { statusTokens, surfaceOf, useDwpTheme } from '../../../design-system';
 import { useT } from '../../../i18n';
 import { useCanvasActions } from './detail/node-actions-context';
 import { hasPaletteItem, readPaletteItem, type EditCanvasApi } from './edit/edit-canvas';
@@ -432,7 +432,7 @@ function CanvasInner({ model, store, hintId, name, edit }: WorkspaceCanvasProps)
           nodes={shownNodes}
           edges={edges}
           nodeTypes={nodeTypes}
-          forceColorMode={mode === 'light' ? 'light' : 'dark'}
+          forceColorMode={surfaceOf(mode)}
           nodesDraggable={editing}
           nodesConnectable={editing}
           snapToGrid={editing}

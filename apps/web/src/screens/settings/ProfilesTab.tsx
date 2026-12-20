@@ -128,6 +128,10 @@ function ProfileFormModal({
             { value: 'system', label: t('settings.profiles.themeSystem') },
             { value: 'light', label: t('settings.profiles.themeLight') },
             { value: 'dark', label: t('settings.profiles.themeDark') },
+            { value: 'blueprint', label: t('settings.profiles.themeBlueprint') },
+            { value: 'glass', label: t('settings.profiles.themeGlass') },
+            { value: 'glass-light', label: t('settings.profiles.themeGlassLight') },
+            { value: 'glass-dark', label: t('settings.profiles.themeGlassDark') },
           ]}
         />
         <label htmlFor="profile-density" className="dwp-set-label">

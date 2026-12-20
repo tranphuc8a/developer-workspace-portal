@@ -8,9 +8,32 @@ import type { Mode } from '../../../design-system/theme';
 export type ThemeMode = Mode;
 
 /** Eight lane colours with >= 3:1 contrast on the surface of their theme (graphics, not text). */
+const DARK_LANES = [
+  '#58a6ff',
+  '#3fb950',
+  '#d29922',
+  '#f778ba',
+  '#a371f7',
+  '#39c5cf',
+  '#f0883e',
+  '#9da7b3',
+] as const;
+const LIGHT_LANES = [
+  '#0969da',
+  '#1a7f37',
+  '#9a6700',
+  '#bf3989',
+  '#8250df',
+  '#0f7b8a',
+  '#bc4c00',
+  '#57606a',
+] as const;
+
 export const LANE_PALETTE: Record<ThemeMode, readonly string[]> = {
-  dark: ['#58a6ff', '#3fb950', '#d29922', '#f778ba', '#a371f7', '#39c5cf', '#f0883e', '#9da7b3'],
-  light: ['#0969da', '#1a7f37', '#9a6700', '#bf3989', '#8250df', '#0f7b8a', '#bc4c00', '#57606a'],
+  dark: DARK_LANES,
+  light: LIGHT_LANES,
+  'glass-dark': DARK_LANES,
+  'glass-light': LIGHT_LANES,
   blueprint: [
     '#5cc8ff',
     '#56d364',

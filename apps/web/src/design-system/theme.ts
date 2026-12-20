@@ -1,10 +1,25 @@
 import { theme, type MappingAlgorithm, type ThemeConfig } from 'antd';
 import type { CSSProperties } from 'react';
+import {
+  glassPalettes,
+  glassShape,
+  glassSolid,
+  glassStatusColors,
+  glassTooltipPalettes,
+  glassVars,
+  isGlassMode,
+} from './glass-theme';
 
-export type Mode = 'dark' | 'light' | 'blueprint';
-/** Modes drawn on a dark surface (antd dark algorithm, light-on-dark status colours). */
-export const isDarkSurface = (mode: Mode): boolean => mode !== 'light';
-export type ThemePreference = 'system' | Mode;
+export type Mode = 'dark' | 'light' | 'blueprint' | 'glass-dark' | 'glass-light';
+/** `glass` follows the operating-system light/dark setting, like `system` does for the plain themes. */
+export type ThemePreference = 'system' | 'glass' | Mode;
+export type Skin = 'standard' | 'blueprint' | 'glass';
+/** Brightness a mode is drawn at: picks the antd algorithm and light-on-dark status colours. */
+export const surfaceOf = (mode: Mode): 'dark' | 'light' =>
+  mode === 'light' || mode === 'glass-light' ? 'light' : 'dark';
+export const isDarkSurface = (mode: Mode): boolean => surfaceOf(mode) === 'dark';
+export const skinOf = (mode: Mode): Skin =>
+  mode === 'blueprint' ? 'blueprint' : isGlassMode(mode) ? 'glass' : 'standard';
 export type Density = 'compact' | 'comfortable';
 
 const commonTokens = {
@@ -119,7 +134,14 @@ const palettes = {
     colorLink: '#5cc8ff',
     boxShadowSecondary: '0 0 0 1px #5b8fc4',
   },
+  ...glassPalettes,
 } as const;
+
+/** The palette a mode is drawn with; glass falls back to opaque fills when transparency is reduced. */
+function paletteFor(mode: Mode, reducedTransparency: boolean) {
+  const palette = palettes[mode];
+  return reducedTransparency && isGlassMode(mode) ? { ...palette, ...glassSolid[mode] } : palette;
+}
 
 const tooltipPalettes = {
   dark: {
@@ -140,6 +162,7 @@ const tooltipPalettes = {
     keyBackground: '#0c2d50',
     keyBorder: '#5b8fc4',
   },
+  ...glassTooltipPalettes,
 } as const;
 
 /** Shared state colors: components read these instead of inventing status colors. */
@@ -341,22 +364,24 @@ const blueprintStatusColors: Record<string, string> = {
   '#d29922': '#e3b341',
 };
 
-function recolorStatus<T>(value: T): T {
-  if (Array.isArray(value)) return value.map(recolorStatus) as T;
+function recolorStatus<T>(value: T, map: Record<string, string>): T {
+  if (Array.isArray(value)) return value.map((entry) => recolorStatus(entry, map)) as T;
   if (value === null || typeof value !== 'object') return value;
   return Object.fromEntries(
     Object.entries(value).map(([key, entry]) => [
       key,
       key === 'color' && typeof entry === 'string'
-        ? (blueprintStatusColors[entry] ?? entry)
-        : recolorStatus(entry),
+        ? (map[entry] ?? entry)
+        : recolorStatus(entry, map),
     ]),
   ) as T;
 }
 
 export const statusTokens = {
   ...baseStatusTokens,
-  blueprint: recolorStatus(baseStatusTokens.dark),
+  blueprint: recolorStatus(baseStatusTokens.dark, blueprintStatusColors),
+  'glass-dark': recolorStatus(baseStatusTokens.dark, glassStatusColors['glass-dark']),
+  'glass-light': recolorStatus(baseStatusTokens.light, glassStatusColors['glass-light']),
 } as const;
 
 export type StatusKind = keyof (typeof statusTokens)['dark'];
@@ -426,12 +451,13 @@ const componentTokens = {
   },
 } as const;
 
-/** Corner radii: the technical-drawing theme uses square, hairline-framed shapes. */
+/** Corner radii: blueprint is square and hairline-framed, glass is rounder, the rest use the base scale. */
 const shapes = {
   rounded: { borderRadius: 6, borderRadiusSM: 4, borderRadiusLG: 8, borderRadiusXS: 2 },
   square: { borderRadius: 2, borderRadiusSM: 2, borderRadiusLG: 2, borderRadiusXS: 0 },
 } as const;
-const shapeFor = (mode: Mode) => (mode === 'blueprint' ? shapes.square : shapes.rounded);
+const shapeFor = (mode: Mode) =>
+  mode === 'blueprint' ? shapes.square : isGlassMode(mode) ? glassShape : shapes.rounded;
 
 /** Sheet grid drawn behind the layout (blueprint only; transparent elsewhere). */
 const gridFor = (mode: Mode) =>
@@ -442,7 +468,9 @@ const gridFor = (mode: Mode) =>
 type ThemeVariables = CSSProperties & Record<`--${string}`, string>;
 
 export function resolvedMode(preference: ThemePreference, systemDark: boolean): Mode {
-  return preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
+  if (preference === 'system') return systemDark ? 'dark' : 'light';
+  if (preference === 'glass') return systemDark ? 'glass-dark' : 'glass-light';
+  return preference;
 }
 
 /**
@@ -453,8 +481,9 @@ export function buildTheme(
   mode: Mode,
   density: Density = 'compact',
   reducedMotion = false,
+  reducedTransparency = false,
 ): ThemeConfig {
-  const palette = palettes[mode];
+  const palette = paletteFor(mode, reducedTransparency);
   const baseAlgorithm = isDarkSurface(mode) ? theme.darkAlgorithm : theme.defaultAlgorithm;
   const shape = shapeFor(mode);
   const restoreDwpTokens: MappingAlgorithm = (_seedTokens, derivedTokens) =>
@@ -535,10 +564,12 @@ export function buildTheme(
   };
 }
 
-const statusPalette = (mode: Mode) => palettes[mode];
-
-export function dwpCssVars(mode: Mode, density: Density = 'compact'): ThemeVariables {
-  const palette = statusPalette(mode);
+export function dwpCssVars(
+  mode: Mode,
+  density: Density = 'compact',
+  reducedTransparency = false,
+): ThemeVariables {
+  const palette = paletteFor(mode, reducedTransparency);
   const tooltip = tooltipPalettes[mode];
   const compact = density === 'compact';
   const shape = shapeFor(mode);
@@ -594,6 +625,7 @@ export function dwpCssVars(mode: Mode, density: Density = 'compact'): ThemeVaria
     '--dwp-grid-size': grid.size,
     '--dwp-grid-minor': grid.minor,
     '--dwp-grid-major': grid.major,
+    ...glassVars(mode, reducedTransparency, palette.colorBgContainer),
     '--dwp-border-width': '1px',
     '--dwp-active-bar-width': '2px',
     '--dwp-status-pulse-ring': '6px',

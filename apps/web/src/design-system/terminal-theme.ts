@@ -1,4 +1,4 @@
-import type { Mode } from './theme';
+import { isDarkSurface, type Mode } from './theme';
 
 /**
  * xterm colours for each portal mode. Background / foreground / cursor / selection come from the
@@ -30,7 +30,7 @@ export type TerminalPalette = {
   brightWhite: string;
 };
 
-const palettes: Record<Mode, TerminalPalette> = {
+const basePalettes: Record<'dark' | 'light' | 'blueprint', TerminalPalette> = {
   dark: {
     background: '#0d1117',
     foreground: '#e6edf3',
@@ -105,13 +105,20 @@ const palettes: Record<Mode, TerminalPalette> = {
   },
 };
 
+/** Glass themes draw the terminal on an opaque deep tint: xterm never sits on a blurred backdrop. */
+const palettes: Record<Mode, TerminalPalette> = {
+  ...basePalettes,
+  'glass-dark': { ...basePalettes.dark, background: '#0d1226', cursorAccent: '#0d1226' },
+  'glass-light': { ...basePalettes.light, background: '#fbfcff', cursorAccent: '#fbfcff' },
+};
+
 export function terminalTheme(mode: Mode): TerminalPalette {
   return palettes[mode];
 }
 
 /** Search highlights (xterm needs `#RRGGBB`). */
 export function terminalSearchColors(mode: Mode) {
-  return mode !== 'light'
+  return isDarkSurface(mode)
     ? {
         matchBackground: '#5a4a00',
         matchBorder: '#d29922',

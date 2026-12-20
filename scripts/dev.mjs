@@ -68,8 +68,10 @@ const webPort = process.env.DWP_WEB_PORT ?? '5180';
 const apiPort = process.env.DWP_PORT ?? '7800';
 
 // [workspace, npm script]: `dev` reloads on change; `preview` serves the build from apps/web/dist.
+// Production runs the API without a file watcher: a restart on every source change (git pull, an
+// editor save) would interrupt the executions it is following.
 const workspaces = [
-  ['@dwp/server', 'dev'],
+  ['@dwp/server', production ? 'start' : 'dev'],
   ['@dwp/web', production ? 'preview' : 'dev'],
 ];
 const children = [];

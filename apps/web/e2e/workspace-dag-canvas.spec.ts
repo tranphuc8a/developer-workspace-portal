@@ -263,6 +263,38 @@ test.describe('workspace canvas (mocked API)', () => {
   });
 });
 
+test.describe('workspace canvas node cards (mocked API)', () => {
+  for (const density of ['compact', 'comfortable'] as const) {
+    test(`node content fits its card without clipping (${density})`, async ({ page }) => {
+      await page.addInitScript(
+        (value) => window.localStorage.setItem('dwp.ui.density', value),
+        density,
+      );
+      const api = dagApi(smallGraph());
+      seedRun(api);
+      await openCanvas(page, api);
+      const cards = page.locator('.dwp-dag-node:not([data-compact])');
+      await expect(cards.first()).toBeVisible();
+      const clipped = await cards.evaluateAll((nodes) =>
+        nodes
+          .map((node) => {
+            const box = node.getBoundingClientRect();
+            const rows = [
+              ...node.querySelectorAll('.dwp-dag-title, .dwp-dag-state, .dwp-dag-meta'),
+            ];
+            const outside = rows.filter((row) => {
+              const r = row.getBoundingClientRect();
+              return r.height > 0 && (r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5);
+            });
+            return { id: node.getAttribute('data-testid'), outside: outside.length };
+          })
+          .filter((entry) => entry.outside > 0),
+      );
+      expect(clipped).toEqual([]);
+    });
+  }
+});
+
 test.describe('workspace canvas, 200 nodes (mocked API)', () => {
   test('renders only what is visible, stays responsive and follows realtime', async ({ page }) => {
     test.setTimeout(120_000);

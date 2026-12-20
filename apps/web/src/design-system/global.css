@@ -144,6 +144,11 @@ select {
   animation: dwp-status-pulse 1.6s ease-out infinite;
 }
 
+/* antd 6 wraps the tag's children in one span, so the flex gap of `.dwp-status` no longer applies. */
+.dwp-status-tag .dwp-status-detail {
+  margin-inline-start: var(--dwp-space-1);
+}
+
 .dwp-status-detail {
   color: var(--dwp-text-secondary);
   font-family: var(--dwp-font-family-code);

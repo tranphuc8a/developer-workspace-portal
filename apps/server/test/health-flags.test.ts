@@ -1,6 +1,6 @@
 import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
-import { loadServerConfig, parseExecTty, parseWorkspaceDag } from '../src/config';
+import { loadServerConfig, parseExecSurvive, parseExecTty, parseWorkspaceDag } from '../src/config';
 import { registerHealthRoutes } from '../src/routes/health';
 
 describe('DWP_WORKSPACE_DAG switch', () => {
@@ -78,5 +78,22 @@ describe('GET /api/v1/health capability executions.tty', () => {
     expect(await features(true)).toContain('executions.tty');
     expect(await features(false)).not.toContain('executions.tty');
     expect(await features(false)).toContain('terminals');
+  });
+});
+
+describe('DWP_EXEC_SURVIVE switch', () => {
+  it('defaults to on, and is always off on Windows (needs POSIX process groups and sh)', () => {
+    expect(parseExecSurvive(undefined, 'linux')).toBe(true);
+    expect(parseExecSurvive(' ', 'linux')).toBe(true);
+    expect(parseExecSurvive(undefined, 'win32')).toBe(false);
+    expect(parseExecSurvive('on', 'win32')).toBe(false);
+  });
+
+  it('can be switched off and rejects unknown values', () => {
+    for (const off of ['off', 'OFF', '0', 'false', 'no']) {
+      expect(parseExecSurvive(off, 'linux')).toBe(false);
+    }
+    expect(parseExecSurvive('yes', 'linux')).toBe(true);
+    expect(() => parseExecSurvive('maybe', 'linux')).toThrow(/DWP_EXEC_SURVIVE/);
   });
 });

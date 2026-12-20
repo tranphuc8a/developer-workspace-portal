@@ -25,6 +25,13 @@ export interface ServerConfig {
    * announce `executions.tty`.
    */
   execTty?: boolean;
+  /**
+   * Keep the processes of running executions alive across a backend restart and follow them again
+   * (`DWP_EXEC_SURVIVE=on|off`; default on, off on Windows). On: output goes to files instead of
+   * pipes, stopping the backend leaves those processes running, and the next start adopts them.
+   * Off: the previous behaviour (stopped on shutdown, `INTERRUPTED` after a crash).
+   */
+  execSurvive?: boolean;
 }
 
 function parsePort(name: string, value: string | undefined, fallback?: number): number {
@@ -81,6 +88,18 @@ export function parseExecTty(
   throw new Error('DWP_EXEC_TTY must be one of on, off, 1, 0, true, false, yes, no.');
 }
 
+/** `on`/`off` (also 1/0, true/false, yes/no); empty = on, except `off` on Windows. */
+export function parseExecSurvive(
+  value: string | undefined,
+  platform: NodeJS.Platform = process.platform,
+): boolean {
+  const text = value?.trim().toLowerCase() ?? '';
+  if (text === '') return platform !== 'win32';
+  if (['1', 'true', 'on', 'yes'].includes(text)) return platform !== 'win32';
+  if (['0', 'false', 'off', 'no'].includes(text)) return false;
+  throw new Error('DWP_EXEC_SURVIVE must be one of on, off, 1, 0, true, false, yes, no.');
+}
+
 function parseMetricsIntervalMs(value: string | undefined): number {
   if (value === undefined || value.trim().length === 0) return DEFAULT_SAMPLE_INTERVAL_MS;
   const parsed = Number(value.trim());
@@ -133,5 +152,6 @@ export function loadServerConfig(environment: NodeJS.ProcessEnv = process.env): 
     ...(maxTerminalSessions === undefined ? {} : { maxTerminalSessions }),
     workspaceDag: parseWorkspaceDag(environment.DWP_WORKSPACE_DAG),
     execTty: parseExecTty(environment.DWP_EXEC_TTY),
+    execSurvive: parseExecSurvive(environment.DWP_EXEC_SURVIVE),
   };
 }

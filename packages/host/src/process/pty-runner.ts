@@ -268,6 +268,22 @@ export class CompositeProcessDriver implements ProcessDriver {
     return (await Promise.all(drivers.map((driver) => driver.inspect()))).flat();
   }
 
+  /** Only pipe-style runs can outlive the backend; a pseudo-terminal dies with it. */
+  adopt(identity: ManagedProcessIdentity, onOutput?: ProcessOutputHandler): boolean {
+    if (!this.pipe.adopt?.(identity, onOutput)) return false;
+    this.owner.set(identity.id, this.pipe);
+    return true;
+  }
+
+  /** Returns false when the owning driver cannot leave the process running. */
+  detach(identity: ManagedProcessIdentity): boolean {
+    const driver = this.owner.get(identity.id);
+    if (!driver?.detach) return false;
+    driver.detach(identity);
+    this.owner.delete(identity.id);
+    return true;
+  }
+
   write(identity: ManagedProcessIdentity, data: string): void {
     const driver = this.require(identity);
     if (!driver.write) throw new ProcessInputError('NOT_INTERACTIVE', 'The process has no stdin.');

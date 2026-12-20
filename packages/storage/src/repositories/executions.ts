@@ -280,15 +280,24 @@ export class ExecutionsRepository {
    * Called at backend start: processes of a previous backend are not re-adopted in this slice,
    * so any non-terminal execution is closed as failed with an explicit INTERRUPTED signal.
    */
-  failInterruptedExecutions(now: number = Date.now()): number {
+  failInterruptedExecutions(now: number = Date.now(), keep: readonly string[] = []): number {
     const placeholders = TERMINAL_STATES.map(() => '?').join(', ');
+    const kept = keep.length === 0 ? '' : ` AND id NOT IN (${keep.map(() => '?').join(', ')})`;
     const result = this.database
       .prepare(
         `UPDATE executions SET state = 'failed', signal = 'INTERRUPTED', ended_at = ?
-         WHERE state NOT IN (${placeholders})`,
+         WHERE state NOT IN (${placeholders})${kept}`,
       )
-      .run(now, ...TERMINAL_STATES);
+      .run(now, ...TERMINAL_STATES, ...keep);
     return Number(result.changes);
+  }
+
+  /** Executions a previous backend left in `running` (oldest first): candidates for re-adoption. */
+  listRunningExecutions(): ExecutionRecord[] {
+    return this.database
+      .prepare("SELECT * FROM executions WHERE state = 'running' ORDER BY queued_at, rowid")
+      .all()
+      .map(mapExecution);
   }
 
   deleteExecution(id: string): boolean {

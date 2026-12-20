@@ -4,6 +4,12 @@
 
 **Báo cáo lịch sử 2026-11-22:** Phase 0, UX-0, Phase 1 (Wave 1 + UX-1), Phase 2 backend, Phase 2 web (Wave 2b) và WP-F được ghi là hoàn tất; UX gate PASS có điều kiện. Phase 3 được ghi là bước kế tiếp.
 
+## Phase 13 — Execution sống qua restart backend (2026-12-20)
+
+- Nhánh `fix/process-readopt`. Không thêm dependency, không migration. Hợp đồng: `docs/14-executions-contract.md` (mục cuối).
+- Nguyên nhân gốc của "Process … mất theo dõi": backend restart (bản production cũng chạy `tsx watch`) đóng mọi execution thành `INTERRUPTED`, process còn sống thành orphan.
+- Đã làm: `./start.sh` production không watch; `DetachedProcessDriver` (output ra file, shim ghi mã thoát, `adopt`/`detach`); `ExecutionRunner.adopt/detach`; `ExecutionScheduler.adoptRunning`; `ExecutionService.recoverOnStartup` nhận lại execution đang chạy, `close()` không dừng chúng; cờ `DWP_EXEC_SURVIVE` (mặc định on Linux) → `processSurvival` của runtime.
+- **Chưa làm / lưu ý:** workspace run không được nhận lại (vẫn fail khi restart); execution nhận lại không retry; chưa có e2e thật cho luồng restart (e2e đặt cờ off); chưa kiểm tay trên máy thật với `./start.sh`; tắt portal **không còn dừng** action đang chạy — cần người dùng biết.
 ## Phase 12b — Theme Liquid Glass (2026-12-20)
 
 - Nhánh `feat/theme-glass` (chồng lên `feat/theme-blueprint`, PR #16). Không thêm dependency. Thiết kế: `docs/design/05-design-tokens.md` §1c.

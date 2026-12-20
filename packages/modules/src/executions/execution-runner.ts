@@ -55,6 +55,8 @@ interface ActiveExecution {
   stopReason: 'cancelled' | 'timed_out' | undefined;
   exited: boolean;
   stopping: Promise<void> | undefined;
+  /** Clears the timers of this run when it is handed over to the next backend. */
+  release: () => void;
 }
 
 export class ExecutionRunner {
@@ -75,7 +77,7 @@ export class ExecutionRunner {
     command: ProcessCommand,
     options: ExecutionStartOptions = {},
   ): Promise<ExecutionHandle> {
-    const { timeoutMs, onEntry, onBatch, logStore } = options;
+    const { timeoutMs, logStore } = options;
     if (timeoutMs !== undefined && (!Number.isFinite(timeoutMs) || timeoutMs <= 0)) {
       throw new RangeError('timeoutMs must be a positive number.');
     }
@@ -84,6 +86,58 @@ export class ExecutionRunner {
       throw new Error(`Execution ${id} is already running.`);
     }
 
+    const { record, deliver } = this.recorder(id, options);
+    const startedAt = Date.now();
+    const identity = await this.processes.start(command, record);
+    return this.follow(id, identity, command.tty !== undefined, startedAt, timeoutMs, {
+      deliver,
+      logStore,
+    });
+  }
+
+  /**
+   * Follows the process of an execution started by a previous backend again: its output continues
+   * into the same log and `completion` resolves when it ends. Returns null when the driver cannot
+   * (process gone, pid reused, no support). `timeoutMs` is what is left of the original budget; a
+   * value <= 0 stops the process at once and reports `timed_out`.
+   */
+  adopt(
+    id: string,
+    identity: ManagedProcessIdentity,
+    startedAt: number,
+    options: ExecutionStartOptions = {},
+  ): ExecutionHandle | null {
+    if (this.active.has(id) || !this.processes.adopt) return null;
+    const { record, deliver } = this.recorder(id, options);
+    if (!this.processes.adopt(identity, record)) return null;
+    return this.follow(id, identity, false, startedAt, options.timeoutMs, {
+      deliver,
+      logStore: options.logStore,
+    });
+  }
+
+  /**
+   * Stops following a running execution but leaves its process alive for the next backend
+   * (`adopt`). Returns false when that is not possible; its `completion` then never resolves, so
+   * callers must not wait for it.
+   */
+  detach(id: string): boolean {
+    const execution = this.active.get(id);
+    if (!execution || execution.exited || execution.interactive || !this.processes.detach) {
+      return false;
+    }
+    if (this.processes.detach(execution.identity) === false) return false;
+    execution.release();
+    this.active.delete(id);
+    return true;
+  }
+
+  /** Numbers, stores and batches the output chunks of one execution. */
+  private recorder(
+    id: string,
+    options: ExecutionStartOptions,
+  ): { record: (chunk: string, stream?: OutputStream) => void; deliver: () => void } {
+    const { onEntry, onBatch, logStore } = options;
     let seq = 0;
     let buffer: LogEntry[] = [];
     let timer: NodeJS.Timeout | undefined;
@@ -122,23 +176,39 @@ export class ExecutionRunner {
         timer ??= setTimeout(deliver, this.batchIntervalMs);
       }
     };
+    return { record, deliver };
+  }
 
-    const startedAt = Date.now();
-    const identity = await this.processes.start(command, record);
+  /** Registers the running process and builds the promise of its result. */
+  private follow(
+    id: string,
+    identity: ManagedProcessIdentity,
+    interactive: boolean,
+    startedAt: number,
+    timeoutMs: number | undefined,
+    output: { deliver: () => void; logStore: LogStore | undefined },
+  ): ExecutionHandle {
+    let timeoutTimer: NodeJS.Timeout | undefined;
     const execution: ActiveExecution = {
       identity,
-      interactive: command.tty !== undefined,
+      interactive,
       stopReason: undefined,
       exited: false,
       stopping: undefined,
+      release: () => {
+        if (timeoutTimer) clearTimeout(timeoutTimer);
+        output.deliver();
+      },
     };
     this.active.set(id, execution);
 
-    let timeoutTimer: NodeJS.Timeout | undefined;
     if (timeoutMs !== undefined) {
-      timeoutTimer = setTimeout(() => {
-        void this.requestStop(execution, 'timed_out');
-      }, timeoutMs);
+      timeoutTimer = setTimeout(
+        () => {
+          void this.requestStop(execution, 'timed_out');
+        },
+        Math.max(0, timeoutMs),
+      );
     }
 
     const completion = this.processes.waitForExit(identity).then(async (exit) => {
@@ -146,9 +216,9 @@ export class ExecutionRunner {
       if (timeoutTimer) clearTimeout(timeoutTimer);
       this.active.delete(id);
       await execution.stopping?.catch(() => undefined);
-      deliver();
-      if (logStore) {
-        await logStore.flush().catch(() => undefined);
+      output.deliver();
+      if (output.logStore) {
+        await output.logStore.flush().catch(() => undefined);
       }
       const endedAt = Date.now();
       const state: ExecutionFinalState =

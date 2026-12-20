@@ -152,6 +152,23 @@ export class ExecutionScheduler {
     this.queue.push(input.id);
   }
 
+  /**
+   * Registers a job whose process is already running (started by a previous backend and followed
+   * again). It counts towards the concurrency limit and its action's duplicate guard like any
+   * running job, and is never retried: the earlier attempts are not known to this scheduler.
+   */
+  adoptRunning(input: JobInput): void {
+    if (this.jobs.has(input.id)) throw new InvalidJobStateError(`Job already exists: ${input.id}`);
+    this.jobs.set(input.id, {
+      input: Object.freeze({ ...input }),
+      maxAttempts: 1,
+      enqueuedAt: this.now(),
+      state: 'running',
+      startedAt: this.now(),
+      attempts: [],
+    });
+  }
+
   /** Moves every currently runnable job to `starting` (FIFO) and returns them. */
   takeRunnable(): JobView[] {
     const taken: JobView[] = [];

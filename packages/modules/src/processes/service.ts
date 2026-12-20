@@ -11,6 +11,7 @@ import {
   collectTree,
   matchIdentity,
   ProcessTerminationError,
+  type ManagedProcessIdentity,
   type ProcessInfo,
   type ProcessInspector,
   type ProcessTerminator,
@@ -164,6 +165,31 @@ export class ProcessesService implements ProcessRegistry {
   registerExit(identityId: string, endedAt: number): void {
     this.session.delete(identityId);
     this.deps.registry.markExited(identityId, endedAt);
+  }
+
+  runningProcessOf(
+    executionId: string,
+  ): { identity: ManagedProcessIdentity; attempt: number } | null {
+    // Newest first: a retried execution has one record per attempt.
+    const record = this.deps.registry
+      .listRunning()
+      .filter((candidate) => candidate.executionId === executionId)
+      .at(-1);
+    if (!record) return null;
+    return {
+      attempt: record.attempt,
+      identity: {
+        id: record.id,
+        pid: record.pid,
+        startedAt: record.startedAt,
+        commandHash: record.commandHash,
+        ...(record.startTicks === null ? {} : { startTicks: record.startTicks }),
+      },
+    };
+  }
+
+  registerAdopted(identityId: string): void {
+    this.session.add(identityId);
   }
 
   // ---- Startup ---------------------------------------------------------------------------

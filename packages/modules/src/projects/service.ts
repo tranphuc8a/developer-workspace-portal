@@ -9,6 +9,7 @@ import {
   FileSystemGuard,
   createProcessInspector,
   CompositeProcessDriver,
+  DetachedProcessDriver,
   NodeProcessDriver,
   PtyProcessDriver,
   ProcessTerminator,
@@ -589,6 +590,12 @@ export interface ProjectsRuntimeOptions {
    * a `tty` execution is refused (`TtyUnavailableError`) and no pseudo-terminal driver is created.
    */
   ttyEnabled?: boolean;
+  /**
+   * Processes of pipe-style executions outlive the backend (POSIX only): output goes to files under
+   * `<logDirectory>/raw`, `close()` leaves them running and the next runtime adopts them. Default
+   * false (processes are stopped on close, as tests and Windows expect).
+   */
+  processSurvival?: boolean;
 }
 
 /**
@@ -674,6 +681,7 @@ export function createProjectsRuntime(
   });
 
   const { processes: inspector, ports: portInspector } = platformInspectors();
+  const processSurvival = options.processSurvival === true && process.platform !== 'win32';
   // Processes and executions need each other: the registry records what executions start, and
   // stopping a managed process goes through its execution. The closure breaks the cycle.
   const executionRef: { current: ExecutionService | undefined } = { current: undefined };
@@ -696,7 +704,9 @@ export function createProjectsRuntime(
     executions: executionRepository,
     runner: new ExecutionRunner(
       new CompositeProcessDriver(
-        new NodeProcessDriver(),
+        processSurvival
+          ? new DetachedProcessDriver({ directory: join(options.logDirectory, 'raw') })
+          : new NodeProcessDriver(),
         // Own pseudo-terminal driver (not the Terminals module's): an execution's sessions must not
         // count towards, or be killed with, the interactive terminals.
         options.ttyEnabled === false
@@ -705,6 +715,7 @@ export function createProjectsRuntime(
       ),
     ),
     ttyEnabled: options.ttyEnabled !== false,
+    keepProcessesOnClose: processSurvival,
     logStore: new LogStore(options.logDirectory, {
       maxBytesPerFile: options.logMaxBytesPerFile ?? DEFAULT_RUNTIME_LOG_BYTES_PER_FILE,
       maxFiles: options.logMaxFiles ?? DEFAULT_RUNTIME_LOG_FILES,

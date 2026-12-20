@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- **Executions survive a backend restart (Linux):** processes started by the portal keep running when the backend stops or restarts, and the next backend follows them again (state stays *running*, output continues, exit code is recorded, stop and port ownership keep working) instead of marking them *interrupted* and listing them as orphans. Output is written to files rather than pipes for this. Stopping the portal therefore no longer stops running actions; set `DWP_EXEC_SURVIVE=off` for the previous behaviour. Terminal (PTY) runs still end with the backend.
+- `./start.sh` (production) runs the API without a file watcher, so pulling or editing sources no longer restarts the backend; `--dev` still watches.
+
 ### Added
 
 - **Liquid Glass theme (light and dark):** translucent surfaces that blur the colourful wallpaper behind them, specular edges, rounder corners; "Liquid Glass" follows the system light/dark setting, or pick the light/dark variant explicitly. Dense content (tables, diffs, code, graphs, terminal) stays on near-opaque insets. Floating surfaces (palette, menus, dialogs) bend the background at their rim in Chromium-based browsers (SVG refraction, switchable). New **Reduce transparency** setting (also follows the OS preference and kicks in when the browser cannot blur) swaps every glass fill for a solid one; text and status colours are verified against the worst-case backdrop.

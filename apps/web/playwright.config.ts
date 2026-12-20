@@ -14,6 +14,8 @@ const serverEnv = {
   DWP_PORT: String(apiPort),
   DWP_WEB_PORT: String(webPort),
   DWP_DATA_DIR: process.env.DWP_E2E_DATA_DIR,
+  // Executions must die with the test backend; surviving processes are covered by unit tests.
+  DWP_EXEC_SURVIVE: 'off',
 };
 
 export default defineConfig({

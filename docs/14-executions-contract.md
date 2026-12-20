@@ -3,45 +3,52 @@
 Kiểu dữ liệu: `packages/contracts/src/executions.ts` (đã có). Mọi response bọc `{ data }` (list có `nextCursor`), lỗi theo `ApiErrorResponse`. Thời gian là epoch ms (riêng `OutputEntryDto.at` là ISO).
 
 ## Action
-| Method | Path | Body → Response |
-|---|---|---|
-| GET | `/projects/:projectId/actions` | → `ProjectActionDto[]` (nay có thêm `timeoutMs: number\|null`, `maxAttempts: number`) |
-| POST | `/projects/:projectId/actions` | `CreateActionSchema` → 201 `ProjectActionDto`. `workingDirectory` mặc định = working dir của project, phải nằm trong thư mục project (403 `PATH_NOT_ALLOWED` nếu ra ngoài, kể cả symlink). `useShell` mặc định false. |
-| PATCH | `/actions/:actionId` | `UpdateActionSchema` → `ProjectActionDto` |
-| DELETE | `/actions/:actionId` | → 204 (lịch sử execution được giữ) |
+
+| Method | Path                           | Body → Response                                                                                                                                                                                                       |
+| ------ | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/projects/:projectId/actions` | → `ProjectActionDto[]` (nay có thêm `timeoutMs: number\|null`, `maxAttempts: number`)                                                                                                                                 |
+| POST   | `/projects/:projectId/actions` | `CreateActionSchema` → 201 `ProjectActionDto`. `workingDirectory` mặc định = working dir của project, phải nằm trong thư mục project (403 `PATH_NOT_ALLOWED` nếu ra ngoài, kể cả symlink). `useShell` mặc định false. |
+| PATCH  | `/actions/:actionId`           | `UpdateActionSchema` → `ProjectActionDto`                                                                                                                                                                             |
+| DELETE | `/actions/:actionId`           | → 204 (lịch sử execution được giữ)                                                                                                                                                                                    |
 
 ## Execution
-| Method | Path | Body/Query → Response |
-|---|---|---|
-| POST | `/actions/:actionId/run` | `RunActionRequestSchema` (body tùy chọn) → 202 `ExecutionDto` (state `queued`). Action đang queued/starting/running → 409 `CONFLICT`. Action không tồn tại → 404. |
-| GET | `/executions` | `ExecutionListQuerySchema` → `{ data: ExecutionDto[], nextCursor }` (mới nhất trước) |
-| GET | `/executions/queue` | → `{ data: ExecutionQueueDto }` |
-| GET | `/executions/:id` | → `{ data: ExecutionDetailDto }` (có `attempts`, `environment` đã che secret). **Không còn trường `output`.** |
-| GET | `/executions/:id/output` | `ExecutionOutputQuerySchema` (`afterSeq`, `stream`, `limit`) → `{ data: ExecutionOutputDto }` |
-| GET | `/executions/:id/log` | tải log thô (`text/plain`, `Content-Disposition: attachment`) |
-| POST | `/executions/:id/cancel` | → `{ data: ExecutionDetailDto }` (queued → cancelled; running → dừng cả cây tiến trình, chờ kết thúc) |
-| POST | `/executions/:id/rerun` | → 202 `ExecutionDto` mới (`rerunOf` = id gốc). Execution chưa kết thúc → 409 `CONFLICT`. |
+
+| Method | Path                     | Body/Query → Response                                                                                                                                             |
+| ------ | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/actions/:actionId/run` | `RunActionRequestSchema` (body tùy chọn) → 202 `ExecutionDto` (state `queued`). Action đang queued/starting/running → 409 `CONFLICT`. Action không tồn tại → 404. |
+| GET    | `/executions`            | `ExecutionListQuerySchema` → `{ data: ExecutionDto[], nextCursor }` (mới nhất trước)                                                                              |
+| GET    | `/executions/queue`      | → `{ data: ExecutionQueueDto }`                                                                                                                                   |
+| GET    | `/executions/:id`        | → `{ data: ExecutionDetailDto }` (có `attempts`, `environment` đã che secret). **Không còn trường `output`.**                                                     |
+| GET    | `/executions/:id/output` | `ExecutionOutputQuerySchema` (`afterSeq`, `stream`, `limit`) → `{ data: ExecutionOutputDto }`                                                                     |
+| GET    | `/executions/:id/log`    | tải log thô (`text/plain`, `Content-Disposition: attachment`)                                                                                                     |
+| POST   | `/executions/:id/cancel` | → `{ data: ExecutionDetailDto }` (queued → cancelled; running → dừng cả cây tiến trình, chờ kết thúc)                                                             |
+| POST   | `/executions/:id/rerun`  | → 202 `ExecutionDto` mới (`rerunOf` = id gốc). Execution chưa kết thúc → 409 `CONFLICT`.                                                                          |
 
 Thay thế hợp đồng US1: `POST /actions/:id/run` không còn trả output; `GET /executions/:id` không còn `output: string[]`.
 
 ## Trạng thái
+
 `queued → starting → running → succeeded | failed | cancelled | timed_out`. Retry (action `maxAttempts > 1`) đưa execution về `queued` với `attempt` tăng; mọi attempt nằm trong `attempts`. Timeout → `timed_out`. Hủy không retry. Backend khởi động lại: execution dở dang → `failed`, `signal = 'INTERRUPTED'`.
 
 ## Realtime (WebSocket `/ws`, envelope có `seq` theo topic, hỗ trợ `resume`)
+
 - Topic `execution:<id>`: `execution.state` (`ExecutionStateEventData`), `execution.output` (`ExecutionOutputEventData`, entries có `seq` tăng dần theo execution; gộp batch ≤ ~50ms).
 - Topic `executions` (mới, cần thêm vào danh sách topic hợp lệ): `executions.changed` (`ExecutionsChangedEventData`) — client refetch list/queue.
 - Output thiếu/gap: client gọi `GET /executions/:id/output?afterSeq=<lastSeq>` để bù.
 
 ## Giới hạn & an toàn
+
 - Log lưu file riêng (`<dataDir>/logs/<executionId>*.log`), xoay vòng tối đa 5 × 1 MiB mỗi execution; `truncated: true` khi phần cần đọc đã bị xoay mất.
 - Mặc định tối đa 4 execution chạy đồng thời; còn lại `queued`.
 - Command là executable + args; shell chỉ khi action đặt `useShell: true`. Env của tiến trình con lấy từ allowlist, không kế thừa toàn bộ môi trường.
 - Xóa project/action không xóa lịch sử execution.
 
 ## Ghi chú FB-C (Pha 1, không đổi contract)
+
 Web dựng "dòng" từ các `OutputEntryDto` (chunk) ở phía client (`screens/executions/output-lines.ts`); `GET /executions/:id/output`, `execution.output` và `seq` không đổi. Nút "Mở" đối chiếu `GET /ports` theo `owner.executionId` (module ports, xem `15-processes-ports-contract.md`). Pha 2 (PTY) xem mục dưới.
 
 ## Chạy trong Terminal tương tác (`tty`, FB-C5/C6, Pha 2 — backend)
+
 Thiết kế: `docs/design/14-project-terminal-output.md` §2.3. Chỉ thêm, tương thích ngược; mặc định mọi thứ chạy pipe như cũ.
 
 - **Chạy:** `POST /actions/:id/run {tty: true}` (mặc định `false`). `ExecutionDto.tty: boolean` (server luôn gửi; thiếu = `false`). `POST /executions/:id/rerun` và các lần retry **giữ** `tty`. Cột `executions.tty` (migration `0013-execution-tty.sql`, rollback tay `rollback/0013-down.sql`); bản ghi cũ = `false`. Backup chỉ chứa bảng cấu hình nên không bị ảnh hưởng.
@@ -55,3 +62,16 @@ Thiết kế: `docs/design/14-project-terminal-output.md` §2.3. Chỉ thêm, t�
   - Rate limit dùng chung với terminal (`apps/server/src/realtime/rate-limit.ts`: 400 msg burst / 200 msg/s, 1 MiB ký tự burst & /s; 50 lần bị từ chối liên tiếp → đóng `1008`). Mỗi tin đều bị tính, kể cả tin bị từ chối.
 - **Bảo mật:** cùng cookie phiên + Origin/Host loopback như mọi WS; nội dung phím **không bao giờ** vào log backend (chỉ `executionId`, số byte, tên lỗi), không vào LogStore (chỉ output của PTY, gồm echo nếu chương trình có echo — prompt mật khẩu không echo thì không lưu), không lặp lại trong frame lỗi. Không có vai trò/quyền mới.
 - **Chưa làm (WP sau):** UI (FB-C7), HTTP route nhập, kiểm tay Windows/ConPTY.
+
+## Process sống qua restart backend (`DWP_EXEC_SURVIVE`, 2026-12-20)
+
+Mặc định **bật trên Linux**, tắt trên Windows (`DWP_EXEC_SURVIVE=on|off`). Khi bật:
+
+- **Spawn:** execution kiểu pipe chạy qua `DetachedProcessDriver` (`packages/host/src/process/detached-runner.ts`) thay cho `NodeProcessDriver`. stdout/stderr ghi vào file append `<dataDir>/logs/raw/<identityId>.out|.err` (không còn pipe, nên backend thoát không làm process nhận SIGPIPE và output trong lúc không có backend không mất). Driver đọc file theo chu kỳ 80 ms, lưu vị trí đã đọc vào `.pos`; file đã đọc hết và lớn hơn 8 MiB được làm rỗng.
+- **Mã thoát:** lệnh chạy dưới shim `sh -c '"$@"; code=$?; printf %s "$code" > "$0"; exit "$code"' <file .exit> <lệnh>`. Hệ quả: process gốc trong cây là `sh`; lệnh không tồn tại cho mã thoát **127** kèm thông báo của `sh` (không còn dòng `Failed to start process`, vốn chỉ còn cho thư mục làm việc sai).
+- **Tắt backend:** `ExecutionService.close()` **không dừng** các execution này (`runner.detach`); chúng vẫn chạy và giữ trạng thái `running` trong DB. Execution `tty` vẫn bị dừng như trước.
+- **Khởi động:** `recoverOnStartup()` nhận lại (adopt) mọi execution `running` không phải `tty` mà registry còn ghi process đang chạy, danh tính khớp (pid + `startTicks`) và còn file output: trạng thái giữ `running`, output nối tiếp đúng `seq`, hủy/timeout (phần thời gian còn lại) hoạt động, process hiện `managed` (không phải orphan) nên ánh xạ cổng theo execution vẫn đúng. Phần còn lại (queued/starting, `tty`, process đã chết, process của driver cũ) vẫn → `failed` + `INTERRUPTED`.
+- **Kết thúc sau khi nhận lại:** mã thoát đọc từ file `.exit`; nếu shim bị kill trước khi ghi → `exitCode = null`, `signal = 'UNKNOWN'`, trạng thái `failed` (hoặc `cancelled`/`timed_out` nếu do portal dừng).
+- **Giới hạn:** execution nhận lại không retry (`maxAttempts` coi như 1 từ lúc đó); workspace run đang chạy vẫn bị đánh dấu thất bại khi restart dù execution thành viên được nhận lại; process kết thúc trong lúc không có backend nào chạy → `INTERRUPTED` (output trước đó vẫn đọc được); làm rỗng file thô có thể mất vài byte ghi đúng lúc cắt.
+- `./start.sh` bản production chạy API bằng `tsx` (không `watch`), nên sửa mã nguồn không còn tự restart backend; `--dev` vẫn watch.
+- Test: `packages/host/test/process/detached-runner.test.ts`, `packages/modules/test/executions/survival.test.ts`. E2E đặt `DWP_EXEC_SURVIVE=off` để process chết theo backend test.

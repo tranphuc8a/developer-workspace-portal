@@ -9,9 +9,22 @@ import {
 import { ConfigProvider } from 'antd';
 import { antdLocales, useLocale } from '../i18n';
 import {
+  effectiveReducedTransparency,
+  readDensity,
+  readOsReducedTransparency,
+  readPreference,
+  readReducedMotion,
+  readRefractionPreference,
+  readStoredReducedTransparency,
+  supportsBackdropBlur,
+  supportsRefraction,
+} from './appearance';
+import {
   buildTheme,
   dwpCssVars,
   resolvedMode,
+  skinOf,
+  surfaceOf,
   type Density,
   type Mode,
   type ThemePreference,
@@ -22,56 +35,44 @@ type ThemeContextValue = {
   mode: Mode;
   density: Density;
   reducedMotion: boolean;
+  /** Effective: the user's choice, else the OS, and always on without `backdrop-filter`. */
+  reducedTransparency: boolean;
+  /** False when the browser cannot blur the backdrop (the switch is then locked on). */
+  backdropSupported: boolean;
+  /** SVG refraction on glass edges: wanted, supported (Chromium) and not blocked by the above. */
+  refraction: boolean;
+  refractionSupported: boolean;
   setPreference: (preference: ThemePreference) => void;
   setDensity: (density: Density) => void;
   setReducedMotion: (reducedMotion: boolean) => void;
+  setReducedTransparency: (reducedTransparency: boolean) => void;
+  setRefraction: (refraction: boolean) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
-
-function readPreference(): ThemePreference {
-  try {
-    const stored = window.localStorage.getItem('dwp.ui.theme');
-    return stored === 'dark' || stored === 'light' || stored === 'blueprint' || stored === 'system'
-      ? stored
-      : 'system';
-  } catch {
-    return 'system';
-  }
-}
-
-function readDensity(): Density {
-  try {
-    return window.localStorage.getItem('dwp.ui.density') === 'comfortable'
-      ? 'comfortable'
-      : 'compact';
-  } catch {
-    return 'compact';
-  }
-}
-
-function readReducedMotion(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    const stored = window.localStorage.getItem('dwp.ui.reducedMotion');
-    if (stored === 'true') return true;
-    if (stored === 'false') return false;
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
-}
 
 export function ThemeProvider({ children }: PropsWithChildren) {
   const [preference, setPreference] = useState<ThemePreference>(readPreference);
   const [density, setDensity] = useState<Density>(readDensity);
   const [reducedMotion, setReducedMotion] = useState(readReducedMotion);
+  const [transparencyChoice, setTransparencyChoice] = useState(readStoredReducedTransparency);
+  const [osReducedTransparency, setOsReducedTransparency] = useState(readOsReducedTransparency);
+  const [refractionWanted, setRefractionWanted] = useState(readRefractionPreference);
+  const backdropSupported = useMemo(supportsBackdropBlur, []);
+  const refractionSupported = useMemo(supportsRefraction, []);
   const [systemDark, setSystemDark] = useState(
     () =>
       typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches,
   );
   const mode = resolvedMode(preference, systemDark);
   const locale = useLocale();
+  const reducedTransparency = effectiveReducedTransparency(
+    transparencyChoice,
+    osReducedTransparency,
+    backdropSupported,
+  );
+  const refraction =
+    skinOf(mode) === 'glass' && refractionWanted && refractionSupported && !reducedTransparency;
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -97,6 +98,17 @@ export function ThemeProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     try {
+      const query = window.matchMedia('(prefers-reduced-transparency: reduce)');
+      const update = () => setOsReducedTransparency(query.matches);
+      query.addEventListener('change', update);
+      return () => query.removeEventListener('change', update);
+    } catch {
+      return undefined;
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
       window.localStorage.setItem('dwp.ui.theme', preference);
       window.localStorage.setItem('dwp.ui.density', density);
     } catch {
@@ -105,15 +117,20 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     document.documentElement.dataset.theme = mode;
     document.documentElement.dataset.density = density;
     document.documentElement.dataset.motion = reducedMotion ? 'reduced' : 'full';
-    document.documentElement.style.colorScheme = mode;
+    document.documentElement.dataset.transparency = reducedTransparency ? 'reduced' : 'full';
+    document.documentElement.dataset.refraction = refraction ? 'on' : 'off';
+    document.documentElement.style.colorScheme = surfaceOf(mode);
     document.documentElement.lang = locale;
     const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (themeColor) {
       themeColor.content = dwpCssVars(mode, density)['--dwp-meta-theme-color'] ?? '';
     }
-  }, [density, locale, mode, preference, reducedMotion]);
+  }, [density, locale, mode, preference, reducedMotion, reducedTransparency, refraction]);
 
-  const variables = useMemo(() => dwpCssVars(mode, density), [density, mode]);
+  const variables = useMemo(
+    () => dwpCssVars(mode, density, reducedTransparency),
+    [density, mode, reducedTransparency],
+  );
   useEffect(() => {
     const root = document.documentElement;
     for (const [name, value] of Object.entries(variables)) {
@@ -121,8 +138,8 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     }
   }, [variables]);
   const config = useMemo(
-    () => buildTheme(mode, density, reducedMotion),
-    [density, mode, reducedMotion],
+    () => buildTheme(mode, density, reducedMotion, reducedTransparency),
+    [density, mode, reducedMotion, reducedTransparency],
   );
   const value = useMemo<ThemeContextValue>(
     () => ({
@@ -130,6 +147,10 @@ export function ThemeProvider({ children }: PropsWithChildren) {
       mode,
       density,
       reducedMotion,
+      reducedTransparency,
+      backdropSupported,
+      refraction,
+      refractionSupported,
       setPreference,
       setDensity,
       setReducedMotion: (value) => {
@@ -140,8 +161,33 @@ export function ThemeProvider({ children }: PropsWithChildren) {
           // Keep the in-memory preference if storage is unavailable.
         }
       },
+      setReducedTransparency: (value) => {
+        setTransparencyChoice(value);
+        try {
+          window.localStorage.setItem('dwp.ui.reducedTransparency', String(value));
+        } catch {
+          // Keep the in-memory preference if storage is unavailable.
+        }
+      },
+      setRefraction: (value) => {
+        setRefractionWanted(value);
+        try {
+          window.localStorage.setItem('dwp.ui.refraction', String(value));
+        } catch {
+          // Keep the in-memory preference if storage is unavailable.
+        }
+      },
     }),
-    [density, mode, preference, reducedMotion],
+    [
+      backdropSupported,
+      density,
+      mode,
+      preference,
+      reducedMotion,
+      reducedTransparency,
+      refraction,
+      refractionSupported,
+    ],
   );
 
   return (

@@ -13,6 +13,7 @@ import {
   MenuFoldOutlined,
   MenuOutlined,
   MenuUnfoldOutlined,
+  BgColorsOutlined,
   BuildOutlined,
   MoonOutlined,
   SearchOutlined,
@@ -400,6 +401,15 @@ function AppShellFrame({
       key: 'theme:blueprint',
       label: checked(t('shell.theme.blueprint'), preference === 'blueprint'),
     },
+    { key: 'theme:glass', label: checked(t('shell.theme.glass'), preference === 'glass') },
+    {
+      key: 'theme:glass-light',
+      label: checked(t('shell.theme.glass-light'), preference === 'glass-light'),
+    },
+    {
+      key: 'theme:glass-dark',
+      label: checked(t('shell.theme.glass-dark'), preference === 'glass-dark'),
+    },
     { type: 'divider' as const },
     { key: 'density:compact', label: checked(t('shell.density.compact'), density === 'compact') },
     {
@@ -447,7 +457,9 @@ function AppShellFrame({
         ? SunOutlined
         : preference === 'blueprint'
           ? BuildOutlined
-          : BulbOutlined;
+          : preference.startsWith('glass')
+            ? BgColorsOutlined
+            : BulbOutlined;
 
   return (
     <Layout className="dwp-app-layout" data-view={view.mode}>

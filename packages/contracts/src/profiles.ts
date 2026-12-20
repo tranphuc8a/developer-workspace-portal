@@ -2,7 +2,15 @@ import { z } from 'zod';
 
 // --- application profile settings ---------------------------------------------------------------
 
-export const AppProfileThemeSchema = z.enum(['light', 'dark', 'blueprint', 'system']);
+export const AppProfileThemeSchema = z.enum([
+  'light',
+  'dark',
+  'blueprint',
+  'glass',
+  'glass-light',
+  'glass-dark',
+  'system',
+]);
 export const AppProfileDensitySchema = z.enum(['comfortable', 'compact']);
 /** Interface language: Vietnamese, English, or follow the system language. */
 export const AppProfileLanguageSchema = z.enum(['vi', 'en', 'system']);
